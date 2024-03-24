@@ -1,0 +1,354 @@
+
+# from tkinter import *
+# Explicit imports to satisfy Flake8
+from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage
+from tkinter import font as tkfont
+from pathlib import Path
+import os
+
+# A modul elérési útvonala
+OUTPUT_PATH = os.path.dirname(os.path.abspath(__file__))
+# A 'assets/frame0' mappa elérési útvonala
+ASSETS_PATH = os.path.join(OUTPUT_PATH, "assets", "frame0")
+LOGO_PATH = os.path.join(OUTPUT_PATH, "assets", "logo")
+def relative_to_assets(path: str) -> str:
+    return os.path.join(ASSETS_PATH, path)
+
+def relative_to_logo(path: str) -> str:
+    return os.path.join(LOGO_PATH, path)
+
+
+window = Tk()
+
+window.geometry("1280x720")
+window.configure(bg = "#808DB8")
+
+# logo = PhotoImage(file = r"C:\Zoltani_Szabolcs\Egyetem\IV\Adatbázis kezelés\UNI_DB\kliens\assets\logo.png")
+logo = PhotoImage(file = relative_to_logo("logo.png"))
+window.iconphoto(False, logo)
+window.title("UNI-DB")
+
+canvas = Canvas(
+    window,
+    bg = "#FFFFFF",
+    height = 720,
+    width = 1280,
+    bd = 0,
+    highlightthickness = 0,
+    relief = "ridge"
+)
+
+canvas.place(x = 0, y = 0)
+image_image_1 = PhotoImage(
+    file=relative_to_assets("image_1.png"))
+image_1 = canvas.create_image(
+    640.0,
+    360.0,
+    image=image_image_1
+)
+
+image_image_2 = PhotoImage(
+    file=relative_to_assets("image_2.png"))
+image_2 = canvas.create_image(
+    640.0,
+    32.0,
+    image=image_image_2
+)
+
+canvas.create_text(
+    981.0,
+    0.0,
+    anchor="nw",
+    text="UNI-DB",
+    fill="#A995FF",
+    font = tkfont.Font(family="Inter Black", size=64*-1, weight="bold")
+    # font=("Inter Black", 64 * -1)
+)
+
+image_image_3 = PhotoImage(
+    file=relative_to_assets("image_3.png"))
+image_3 = canvas.create_image(
+    1244.0,
+    35.0,
+    image=image_image_3
+)
+
+image_image_4 = PhotoImage(
+    file=relative_to_assets("image_4.png"))
+image_4 = canvas.create_image(
+    117.0,
+    428.0,
+    image=image_image_4
+)
+
+image_image_5 = PhotoImage(
+    file=relative_to_assets("image_5.png"))
+image_5 = canvas.create_image(
+    117.0,
+    176.0,
+    image=image_image_5
+)
+
+image_image_6 = PhotoImage(
+    file=relative_to_assets("image_6.png"))
+image_6 = canvas.create_image(
+    117.0,
+    176.0,
+    image=image_image_6
+)
+
+entry_image_1 = PhotoImage(
+    file=relative_to_assets("entry_1.png"))
+entry_bg_1 = canvas.create_image(
+    116.5,
+    445.0,
+    image=entry_image_1
+)
+entry_1 = Text(
+    bd=0,
+    bg="#D9D9D9",
+    fg="#000716",
+    highlightthickness=0
+)
+entry_1.place(
+    x=23.0,
+    y=203.0,
+    width=187.0,
+    height=482.0
+)
+
+button_image_1 = PhotoImage(
+    file=relative_to_assets("button_1.png"))
+button_1 = Button(
+    image=button_image_1,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_1 clicked"),
+    relief="flat"
+)
+button_1.place(
+    x=86.0,
+    y=163.0,
+    width=128.0,
+    height=28.0
+)
+
+button_image_2 = PhotoImage(
+    file=relative_to_assets("button_2.png"))
+button_2 = Button(
+    image=button_image_2,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_2 clicked"),
+    relief="flat"
+)
+button_2.place(
+    x=22.0,
+    y=163.0,
+    width=64.0,
+    height=28.066226959228516
+)
+
+image_image_7 = PhotoImage(
+    file=relative_to_assets("image_7.png"))
+image_7 = canvas.create_image(
+    115.0,
+    108.0,
+    image=image_image_7
+)
+
+image_image_8 = PhotoImage(
+    file=relative_to_assets("image_8.png"))
+image_8 = canvas.create_image(
+    113.0,
+    108.0,
+    image=image_image_8
+)
+
+canvas.create_text(
+    32.0,
+    94.0,
+    anchor="nw",
+    text="_______________",
+    fill="#000000",
+    font=("Inter", 20 * -1)
+)
+
+canvas.create_text(
+    37.0,
+    65.0,
+    anchor="nw",
+    text="Current database",
+    fill="#000000",
+    font=("Inter", 20 * -1)
+)
+
+button_image_3 = PhotoImage(
+    file=relative_to_assets("button_3.png"))
+button_3 = Button(
+    image=button_image_3,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_3 clicked"),
+    relief="flat"
+)
+button_3.place(
+    x=736.0,
+    y=25.0,
+    width=237.0,
+    height=35.0
+)
+
+image_image_9 = PhotoImage(
+    file=relative_to_assets("image_9.png"))
+image_9 = canvas.create_image(
+    331.0,
+    32.0,
+    image=image_image_9
+)
+
+image_image_10 = PhotoImage(
+    file=relative_to_assets("image_10.png"))
+image_10 = canvas.create_image(
+    331.0,
+    32.0,
+    image=image_image_10
+)
+
+button_image_4 = PhotoImage(
+    file=relative_to_assets("button_4.png"))
+button_4 = Button(
+    image=button_image_4,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_4 clicked"),
+    relief="flat"
+)
+button_4.place(
+    x=450.0,
+    y=14.0,
+    width=192.0,
+    height=35.0
+)
+
+button_image_5 = PhotoImage(
+    file=relative_to_assets("button_5.png"))
+button_5 = Button(
+    image=button_image_5,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_5 clicked"),
+    relief="flat"
+)
+button_5.place(
+    x=235.0,
+    y=11.0,
+    width=197.0,
+    height=42.0
+)
+
+button_image_6 = PhotoImage(
+    file=relative_to_assets("button_6.png"))
+button_6 = Button(
+    image=button_image_6,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_6 clicked"),
+    relief="flat"
+)
+button_6.place(
+    x=22.0,
+    y=11.0,
+    width=192.0,
+    height=40.0
+)
+
+image_image_11 = PhotoImage(
+    file=relative_to_assets("image_11.png"))
+image_11 = canvas.create_image(
+    346.0,
+    83.0,
+    image=image_image_11
+)
+
+image_image_12 = PhotoImage(
+    file=relative_to_assets("image_12.png"))
+image_12 = canvas.create_image(
+    346.0,
+    83.0,
+    image=image_image_12
+)
+
+button_image_7 = PhotoImage(
+    file=relative_to_assets("button_7.png"))
+button_7 = Button(
+    image=button_image_7,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_7 clicked"),
+    relief="flat"
+)
+button_7.place(
+    x=229.0,
+    y=67.0,
+    width=138.0,
+    height=32.0
+)
+
+button_image_8 = PhotoImage(
+    file=relative_to_assets("button_8.png"))
+button_8 = Button(
+    image=button_image_8,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: print("button_8 clicked"),
+    relief="flat"
+)
+button_8.place(
+    x=371.0,
+    y=68.0,
+    width=88.0,
+    height=30.0
+)
+
+image_image_13 = PhotoImage(
+    file=relative_to_assets("image_13.png"))
+image_13 = canvas.create_image(
+    747.0,
+    400.0,
+    image=image_image_13
+)
+
+image_image_14 = PhotoImage(
+    file=relative_to_assets("image_14.png"))
+image_14 = canvas.create_image(
+    745.0,
+    400.0,
+    image=image_image_14
+)
+
+entry_image_2 = PhotoImage(
+    file=relative_to_assets("entry_2.png"))
+entry_bg_2 = canvas.create_image(
+    749.0,
+    403.0,
+    image=entry_image_2
+)
+entry_2 = Text(
+    bd=0,
+    bg="#D9D9F9",
+    fg="#000716",
+    highlightthickness=0,
+#    font="LucidaConsole"
+    font="CourierNew",
+    padx=15,
+    pady=5
+)
+entry_2.place(
+    x=245.0,
+    y=119.0,
+    width=1000.0,
+    height=566.0
+)
+window.resizable(False, False)
+window.mainloop()
