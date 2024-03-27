@@ -1,20 +1,90 @@
 import re
 
-commands = ['create', 'drop']
-types = ['char', 'int', 'float', 'bit']
+commands = ['create', 'drop', 'use']
+types = ['int', 'float', 'bit', 'varchar', 'date', 'datetime']
+structures = ['database', 'table', 'index']
 
-def parse_command(full_command):
-    full_command = full_command.lower()
-    command = full_command.split(' ')[0]
+def handle_commands(request_command, request):
+    request_structure = request.split()[1]
 
-    full_command = re.sub(' +', ' ', full_command)
-    full_command = full_command.replace(' ,', ',')
+    if request_command == 'create':
+        if request_structure not in structures:
+            print(f'Error: {request_structure} invalid structure')
+        else:
+            requested_structure_name = request.split()[2]
+            print(f'Name: {requested_structure_name}')
+    elif request_command == 'drop':
+        if request_structure not in ['database', 'table']:
+            print(f'Error: {request_structure} invalid structure')
+        else:
+            requested_structure_name = request.split()[2]
+            print(f'Name: {requested_structure_name}')
+    elif request_command == 'use':
+        if request_structure != 'database':
+            print(f'Error: {request_structure} invalid structure')
+        else:
+            requested_structure_name = request.split()[2]
+            print(f'Name: {requested_structure_name}')
+    return
 
-    print(full_command)
-    if command not in commands:
-        return(0, 'Incorrect command')
-    else:
-        return(1, 'Correct commands')
+def parse_text(text_from_client):
+    text_from_client = text_from_client.lower()
 
-command = 'CREATE TABLE Markak(\nMarkaID INT ,\nNev CHAR(25),\nNepszerusegi_index INT\n);'
-print(parse_command(command))
+    text_from_client = re.sub('--.*', '', text_from_client)
+    text_from_client = re.sub('/\*(?s:.*?)\*/', '', text_from_client)
+    text_from_client = re.sub(r'\s+', ' ', text_from_client)
+    text_from_client = re.sub('; ', ';', text_from_client)
+
+    print(text_from_client)
+    requests = text_from_client.split(';')
+    requests = requests[:-1]
+
+    print('Client sent the following requests: ')
+
+    for request in requests:
+        #print(f'Request: {request}')
+        
+        request_command = request.split()[0]
+        if request_command not in commands:
+            print(f'Error: {request_command} (invalid command)')
+            return
+        print(f'Command used in request: {request_command}', )
+        handle_commands(request_command, request)
+        
+
+text_from_client = """
+        CREATE DATABASE Jatekforgalmazas;
+        USE Jatekforgalmazas;
+
+        --Letrehozzuk a markak tablat
+        CREATE TABLE Markak (
+            MarkaID INT UNIQUE PRIMARY KEY,
+            Nev VARCHAR(10),
+            AlapitasiDatum DATE,
+        );
+
+        /*
+        Letrehozzuk a termek tablat
+        */
+        CREATE TABLE Termek (
+            TermekID INT PRIMARY KEY,
+            Nev VARCHAR(100),
+            MarkaID INT FOREIGN KEY REFERENCES Markak (MarkaID),
+            Tomeg FLOAT,
+            GyartasiIdo DATETIME,
+        );
+
+        CREATE TABLE Uzletek (
+            UzletID INT PRIMARY KEY,
+            Nev VARCHAR(20),
+        );
+
+        CREATE TABLE TermekUzletben (
+            TermekID INT FOREIGN KEY REFERENCES Termek (TermekID),
+            UzletID INT FOREIGN KEY REFERENCES Uzletek (UzletID),
+        );
+
+        DROP TABLE Termek; 
+        DROP DATABASE Jatekforgalmazas;
+        """
+parse_text(text_from_client)
