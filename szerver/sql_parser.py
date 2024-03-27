@@ -3,6 +3,13 @@ import re
 commands = ['create', 'drop', 'use']
 types = ['int', 'float', 'bit', 'varchar', 'date', 'datetime']
 structures = ['database', 'table', 'index']
+keytypes = ['primary_key', 'foreign key', 'uniq']
+
+'''
+output = [command_index, structure_index, structure_name, attr_list, attr_type_list, attr_len_list, ref_tables, ref_attrs]
+'''
+
+outputs = []
 
 def handle_commands(request_command, request):
     request_structure = request.split()[1]
@@ -12,20 +19,49 @@ def handle_commands(request_command, request):
             print(f'Error: {request_structure} invalid structure')
         else:
             requested_structure_name = request.split()[2]
-            print(f'Name: {requested_structure_name}')
+            print(f'Structure: {request_structure}')
+            if not request.endswith(';'):
+                print('Request must end with `;`')
+            if request_structure == 'database':
+                 requested_structure_name = requested_structure_name[:-1]
+                 print(f'Name: {requested_structure_name}')
+                 output = [0, 0, requested_structure_name, [], [], [], [], []]
+                 outputs.append(output)
+            elif request_structure == 'table':
+                print(f'Name: {requested_structure_name}')
+                output = [0, 1, requested_structure_name, [], [], [], [], []]
+                outputs.append(output)
+            else:
+                print(f'Name: {requested_structure_name}')
+                output = [0, 2, requested_structure_name, [], [], [], [], []]
+                outputs.append(output)
     elif request_command == 'drop':
         if request_structure not in ['database', 'table']:
             print(f'Error: {request_structure} invalid structure')
         else:
             requested_structure_name = request.split()[2]
+            print(f'Structure: {request_structure}')
+            if not request.endswith(';'):
+                print('Request must end with `;`')
+                return
+            requested_structure_name = requested_structure_name[:-1]
             print(f'Name: {requested_structure_name}')
+            if request_structure == 'database':
+                 output = [0, 0, requested_structure_name, [], [], [], [], []]
+                 outputs.append(output)
+            else:
+                output = [0, 1, requested_structure_name, [], [], [], [], []]
+                outputs.append(output)
     elif request_command == 'use':
-        if request_structure != 'database':
-            print(f'Error: {request_structure} invalid structure')
-        else:
-            requested_structure_name = request.split()[2]
-            print(f'Name: {requested_structure_name}')
-    return
+        requested_structure_name = request.split()[1]
+        print(f'Structure: database')
+        if not request.endswith(';'):
+            print('Request must end with `;`')
+            return
+        requested_structure_name = requested_structure_name[:-1]
+        print(f'Name: {requested_structure_name}')
+        output = [2, 0, requested_structure_name, [], [], [], [], []]
+        outputs.append(output)
 
 def parse_text(text_from_client):
     text_from_client = text_from_client.lower()
@@ -38,6 +74,7 @@ def parse_text(text_from_client):
     print(text_from_client)
     requests = text_from_client.split(';')
     requests = requests[:-1]
+    requests = [request + ';' for request in requests]
 
     print('Client sent the following requests: ')
 
@@ -50,6 +87,8 @@ def parse_text(text_from_client):
             return
         print(f'Command used in request: {request_command}', )
         handle_commands(request_command, request)
+
+    return outputs
         
 
 text_from_client = """
