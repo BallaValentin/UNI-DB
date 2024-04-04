@@ -1,10 +1,21 @@
 import xml.etree.ElementTree as ET
+import os
+import re
 
-tree = ET.parse('out.xml')
-root = tree.getroot()
+def xml_init(path_to_xml):
+    if os.path.exists(path_to_xml):
+        tree = ET.parse(path_to_xml)
+        root = tree.getroot()
+    else:
+        root = ET.Element('Databases')
+        tree = ET.ElementTree(root)
+        with open(path_to_xml, "wb") as xml_file:
+            tree.write(xml_file)
+    return root, tree
 
 ################################################################################
-def database_exists(database_name):
+def database_exists(xml_file, database_name):
+    root, _ = xml_init(xml_file)
     if root.find("./DataBase[@dataBaseName='{}']".format(database_name)) is None:
         return(0, f'Database {database_name} doesn`t exists')
     else:
@@ -12,7 +23,8 @@ def database_exists(database_name):
 ################################################################################
 
 ################################################################################
-def table_exists(table_name, database_name):
+def table_exists(xml_file, table_name, database_name):
+    root, _ = xml_init(xml_file)
     if root.find("./DataBase[@dataBaseName='{}']".format(database_name)) is None:
         return(0, f'Database {database_name} doesn`t exists')     
     elif root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']"
@@ -23,7 +35,8 @@ def table_exists(table_name, database_name):
 ################################################################################
 
 ################################################################################    
-def attribute_exists(attr_name, table_name, database_name):
+def attribute_exists(xml_file, attr_name, table_name, database_name):
+    root, _ = xml_init(xml_file)
     if root.find("./DataBase[@dataBaseName='{}']".format(database_name)) is None:
         return(0, f'Database {database_name} doesn`t exists')
    
@@ -41,7 +54,8 @@ def attribute_exists(attr_name, table_name, database_name):
 ################################################################################
     
 ################################################################################    
-def is_primary_key(attr_name, table_name, database_name):
+def is_primary_key(xml_file, attr_name, table_name, database_name):
+    root, _ = xml_init(xml_file)
     if root.find("./DataBase[@dataBaseName='{}']".format(database_name)) is None:
         return(0, f'Database {database_name} doesn`t exists')
    
@@ -62,7 +76,8 @@ def is_primary_key(attr_name, table_name, database_name):
 ################################################################################
     
 ################################################################################    
-def is_foreign_key(attr_name, table_name, database_name):
+def is_foreign_key(xml_file, attr_name, table_name, database_name):
+    root, _ = xml_init(xml_file)
     if root.find("./DataBase[@dataBaseName='{}']".format(database_name)) is None:
         return(0, f'Database {database_name} doesn`t exists')
    
@@ -83,7 +98,8 @@ def is_foreign_key(attr_name, table_name, database_name):
 ################################################################################
     
 ################################################################################    
-def is_unique_key(attr_name, table_name, database_name):
+def is_unique_key(xml_file, attr_name, table_name, database_name):
+    root, _ = xml_init(xml_file)
     if root.find("./DataBase[@dataBaseName='{}']".format(database_name)) is None:
         return(0, f'Database {database_name} doesn`t exists')
    
@@ -104,8 +120,9 @@ def is_unique_key(attr_name, table_name, database_name):
 ################################################################################
     
 ################################################################################    
-def add_database(database_name):
-    if(database_exists(database_name)[0] == 1):
+def add_database(xml_file, database_name):
+    root, tree = xml_init(xml_file)
+    if(database_exists(xml_file, database_name)[0] == 1):
         print(f'Database {database_name} already exists')
     else:
         print(f'Database {database_name} has been added')
@@ -113,14 +130,15 @@ def add_database(database_name):
         new_database.set('dataBaseName', database_name)
         new_database.append(ET.Element('Tables'))
         root.append(new_database)
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
         
 ################################################################################    
-def add_table(table_name, database_name):
-    if table_exists(table_name, database_name)[0] == 1:
+def add_table(xml_file, table_name, database_name):
+    root, tree = xml_init(xml_file)
+    if table_exists(xml_file, table_name, database_name)[0] == 1:
         print(f'Table {table_name} already in {database_name} database')
-    elif database_exists(database_name)[0] == 0:
+    elif database_exists(xml_file, database_name)[0] == 0:
         print(f'Database {database_name} doesn`t exists')
     else:
         print(f'Table {table_name} has been added to {database_name} database')
@@ -136,16 +154,17 @@ def add_table(table_name, database_name):
         new_table.append(ET.Element('uniqueKeys'))
         new_table.append(ET.Element('IndexFiles'))
         root.find("./DataBase[@dataBaseName='{}']/Tables".format(database_name)).append(new_table)
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
         
 ################################################################################    
-def add_attribute(attr_name, table_name, database_name, parameters):
-    if attribute_exists(attr_name, table_name, database_name)[0] == 1:
+def add_attribute(xml_file, attr_name, table_name, database_name, parameters):
+    root, tree = xml_init(xml_file)
+    if attribute_exists(xml_file, attr_name, table_name, database_name)[0] == 1:
         print(f'Attribute {attr_name} already in {table_name} table of {database_name} database')
-    elif database_exists(database_name)[0] == 0:
+    elif database_exists(xml_file, database_name)[0] == 0:
         print(f'Database {database_name} doesn`t exists')
-    elif table_exists(table_name, database_name)[0] == 0:
+    elif table_exists(xml_file, table_name, database_name)[0] == 0:
         print(f'Table {table_name} doesn`t exists in {database_name} database')
     else:
         len = int(root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']"
@@ -154,7 +173,7 @@ def add_attribute(attr_name, table_name, database_name, parameters):
         new_attribute = ET.Element('Attribute')
         new_attribute.set('attributeName', attr_name)
         new_attribute.set('type', parameters[0])
-        if(parameters[0] == 'char'):
+        if(parameters[0].lower() == 'varchar'):
             new_attribute.set('length', parameters[1])
             new_attribute.set('isnull', parameters[2])
             len += int(parameters[1])
@@ -165,16 +184,17 @@ def add_attribute(attr_name, table_name, database_name, parameters):
                         .format(database_name, table_name)).set('rowLength', str(len))
         root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/Structure"
                   .format(database_name, table_name)).append(new_attribute)
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
         
 ################################################################################    
-def add_primary_key(attr_name, table_name, database_name):
-    if is_primary_key(attr_name, table_name, database_name)[0] == 1:
+def add_primary_key(xml_file, attr_name, table_name, database_name):
+    root, tree = xml_init(xml_file)
+    if is_primary_key(xml_file, attr_name, table_name, database_name)[0] == 1:
         print(f'Attribute {attr_name} is already a primary key of {table_name} table of {database_name} database')
-    elif database_exists(database_name)[0] == 0:
+    elif database_exists(xml_file, database_name)[0] == 0:
         print(f'Database {database_name} doesn`t exists')
-    elif table_exists(table_name, database_name)[0] == 0:
+    elif table_exists(xml_file, table_name, database_name)[0] == 0:
         print(f'Table {table_name} doesn`t exists in {database_name} database')
     elif attribute_exists(attr_name, table_name, database_name)[0] == 0:
         print(f'{attr_name} is not an attribute of {table_name} table of {database_name} database')
@@ -205,16 +225,17 @@ def add_primary_key(attr_name, table_name, database_name):
                   .format(database_name, table_name)).append(new_primary_key)
         root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/IndexFiles"
                   .format(database_name, table_name)).append(new_index_file)
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
         
 ################################################################################    
-def add_foreign_key(attr_name, table_name, database_name, ref_attr_name, ref_table_name):
-    if is_foreign_key(attr_name, table_name, database_name)[0] == 1:
+def add_foreign_key(xml_file, attr_name, table_name, database_name, ref_attr_name, ref_table_name):
+    root, tree = xml_init(xml_file)
+    if is_foreign_key(xml_file, attr_name, table_name, database_name)[0] == 1:
         print(f'Attribute {attr_name} is already a foreign key of {table_name} table of {database_name} database')
-    elif database_exists(database_name)[0] == 0:
+    elif database_exists(xml_file, database_name)[0] == 0:
         print(f'Database {database_name} doesn`t exists')
-    elif table_exists(table_name, database_name)[0] == 0:
+    elif table_exists(xml_file, table_name, database_name)[0] == 0:
         print(f'Table {table_name} doesn`t exists in {database_name} database')
     elif attribute_exists(attr_name, table_name, database_name)[0] == 0:
         print(f'{attr_name} is not an attribute of {table_name} table of {database_name} database')
@@ -239,18 +260,19 @@ def add_foreign_key(attr_name, table_name, database_name, ref_attr_name, ref_tab
         root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/foreignKeys"
                   .format(database_name, table_name)).append(new_foreign_key)
         
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
         
 ################################################################################    
-def add_unique_key(attr_name, table_name, database_name):
-    if is_unique_key(attr_name, table_name, database_name)[0] == 1:
+def add_unique_key(xml_file, attr_name, table_name, database_name):
+    root, tree = xml_init(xml_file)
+    if is_unique_key(xml_file, attr_name, table_name, database_name)[0] == 1:
         print(f'Attribute {attr_name} is already a unique key of {table_name} table of {database_name} database')
-    elif database_exists(database_name)[0] == 0:
+    elif database_exists(xml_file, database_name)[0] == 0:
         print(f'Database {database_name} doesn`t exists')
-    elif table_exists(table_name, database_name)[0] == 0:
+    elif table_exists(xml_file, table_name, database_name)[0] == 0:
         print(f'Table {table_name} doesn`t exists in {database_name} database')
-    elif attribute_exists(attr_name, table_name, database_name)[0] == 0:
+    elif attribute_exists(xml_file, attr_name, table_name, database_name)[0] == 0:
         print(f'{attr_name} is not an attribute of {table_name} table of {database_name} database')
     else:
         print(f'Attribute {attr_name} has been made a unique key to {table_name} table of {database_name} database')
@@ -259,7 +281,7 @@ def add_unique_key(attr_name, table_name, database_name):
 
         root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/uniqueKeys"
                 .format(database_name, table_name)).append(new_unique_key)
-        if is_primary_key(attr_name, table_name, database_name)[0] == 1:
+        if is_primary_key(xml_file, attr_name, table_name, database_name)[0] == 1:
             index_files = root.findall("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/IndexFiles/IndexFile"
                 .format(database_name, table_name))
             for index_file in index_files:
@@ -268,25 +290,27 @@ def add_unique_key(attr_name, table_name, database_name):
                     if(index_attribute.text == attr_name):
                         index_file.set('isUnique', '1')
                         break
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
         
 ################################################################################
-def remove_database(database_name):
-    if database_exists(database_name)[0] == 0:
+def remove_database(xml_file, database_name):
+    root, tree = xml_init(xml_file)
+    if database_exists(xml_file, database_name)[0] == 0:
         print(f'Database {database_name} doesn`t exists')
     else:
         print(f'Database {database_name} has been removed')
         database = root.find("./DataBase[@dataBaseName='{}']".format(database_name))
         root.remove(database)
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
         
 ################################################################################
-def remove_table(table_name, database_name):
-    if database_exists(database_name)[0] == 0:
+def remove_table(xml_file, table_name, database_name):
+    root, tree = xml_init(xml_file)
+    if database_exists(xml_file, database_name)[0] == 0:
         print(f'Database {database_name} doesn`t exists')
-    elif table_exists(table_name, database_name)[0] == 0:
+    elif table_exists(xml_file, table_name, database_name)[0] == 0:
         print(f'Table {table_name} of database {database_name} doesn`t exists')
     else:
         for table in root.findall("./DataBase[@dataBaseName='{}']/Tables/Table".format(database_name)):
@@ -304,32 +328,5 @@ def remove_table(table_name, database_name):
                 .format(database_name, table_name))
         root.find("./DataBase[@dataBaseName='{}']/Tables"
                   .format(database_name)).remove(table)
-        tree.write('out.xml')
+        tree.write(xml_file)
 ################################################################################
-    
-if __name__ == '__main__':
-    print(database_exists('Premium'))
-    print(database_exists('VIP'))
-    print(table_exists('geo', 'Premium'))
-    print(attribute_exists('longitude', 'geo', 'Premium'))
-    print(is_primary_key('latitude', 'geo', 'Premium'))
-    print(is_foreign_key('poi_id', 'poi', 'Premium'))
-    print(is_unique_key('language', 'poi', 'Premium'))
-
-    add_database('hospital')
- 
-    add_table('doctors', 'hospital')
-    add_attribute('salary', 'doctors', 'hospital', ('int', '0'))
-    add_attribute('name', 'doctors', 'hospital', ('char', '30', '1'))
-    add_attribute('doctor_id', 'doctors', 'hospital', ('int', '0'))
-    add_primary_key('doctor_id', 'doctors', 'hospital')
-    add_table('patient', 'hospital')
-    add_attribute('doctor_id', 'patient', 'hospital', ('int', '0'))
-    add_attribute('name', 'patient', 'hospital', ('char', '50', '0'))
-    add_foreign_key('doctor_id', 'patient', 'hospital', 'doctor_id', 'doctors')
-    add_foreign_key('doctor_id', 'doctors', 'hospital', 'doctor_id', 'patient')
-    add_unique_key('doctor_id', 'doctors', 'hospital')
-
-    #remove_database('hospital')
-    remove_table('doctors', 'hospital')
-    remove_table('patient', 'hospital')
