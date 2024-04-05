@@ -33,7 +33,7 @@ def parse_create_table(request, outputs):
                 attr_type = match.group(2)
                 attr_len = match.group(3).strip('()') if match.group(3) else None
                 attributes = match.group(4)
-                primary_key = unique_key = not_null_type = False
+                primary_key = unique_key = not_null_type = foreign_key = False
                 ref_table = ref_attr = None
                 if attributes:
                     primary_key = 'PRIMARY KEY' in attributes

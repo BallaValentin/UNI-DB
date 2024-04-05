@@ -196,7 +196,7 @@ def add_primary_key(xml_file, attr_name, table_name, database_name):
         print(f'Database {database_name} doesn`t exists')
     elif table_exists(xml_file, table_name, database_name)[0] == 0:
         print(f'Table {table_name} doesn`t exists in {database_name} database')
-    elif attribute_exists(attr_name, table_name, database_name)[0] == 0:
+    elif attribute_exists(xml_file, attr_name, table_name, database_name)[0] == 0:
         print(f'{attr_name} is not an attribute of {table_name} table of {database_name} database')
     else:
         attr_type = str(root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/Structure/Attribute[@attributeName='{}']"
@@ -212,7 +212,7 @@ def add_primary_key(xml_file, attr_name, table_name, database_name):
 
         new_index_file = ET.Element('IndexFile')
         filename = table_name + '_' + attr_name + '.ind'
-        is_unique = is_unique_key(attr_name, table_name, database_name)[0]
+        is_unique = is_unique_key(xml_file, attr_name, table_name, database_name)[0]
         new_index_file.set('indexName', filename)
         new_index_file.set('keyLength', str(attr_length))
         new_index_file.set('isUnique', str(is_unique))
@@ -237,7 +237,7 @@ def add_foreign_key(xml_file, attr_name, table_name, database_name, ref_attr_nam
         print(f'Database {database_name} doesn`t exists')
     elif table_exists(xml_file, table_name, database_name)[0] == 0:
         print(f'Table {table_name} doesn`t exists in {database_name} database')
-    elif attribute_exists(attr_name, table_name, database_name)[0] == 0:
+    elif attribute_exists(xml_file, attr_name, table_name, database_name)[0] == 0:
         print(f'{attr_name} is not an attribute of {table_name} table of {database_name} database')
     else:
         for foreign_key in root.findall("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/foreignKeys/foreignKey"
