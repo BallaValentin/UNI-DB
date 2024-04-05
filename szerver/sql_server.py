@@ -61,6 +61,6 @@ text_from_client = """
         CREATE INDEX myIndex ON Uzletek(Nev, UzletID);
 
         DROP TABLE Termek; 
-        DROP DATABASE Jatekforgalmazas;
+        --DROP DATABASE Jatekforgalmazas;
         """
 process_message(text_from_client)

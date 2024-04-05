@@ -69,7 +69,9 @@ def parse_create_index(request, outputs):
     else:
         index_name = match.group(1)
         table_name = match.group(2)
-        attributes = match.group(3).split(',')
+        attributes = match.group(3)
+        attributes = re.sub(r'\s+', '', attributes)
+        attributes = attributes.split(',')
         output = ['create index', index_name, table_name, attributes]
         outputs.append(output)
 
