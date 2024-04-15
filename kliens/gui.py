@@ -1,4 +1,3 @@
-
 # from tkinter import *
 # Explicit imports to satisfy Flake8
 from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage, Label
@@ -185,7 +184,8 @@ canvas.create_text(
 )
 
 label_current_database = Label(
-    canvas, text='Jatek',
+    canvas, 
+    text=cl.get_database_in_use_name(),
     font=('Inter', 20 * -1), 
     bg='#d9d9d9',
     anchor='center',
@@ -195,7 +195,7 @@ canvas.create_window(115, 120, window=label_current_database)
 def send_command():
     message = input_code.get('1.0', 'end')
     responses =  cl.send_message(message)
-    cl.process_response(responses, )
+    cl.process_response(responses, output_info, label_current_database)
     
 
 # # # # # # # # # # # # # # # # # # # # # # RUN COMMAND BUTTON # # # # # # # # # # # # # # # # # # # # # #
@@ -372,7 +372,8 @@ input_code = Text(
     # width=1000,
     # height=566
 )
-input_code.insert(1.0, 'Write your code here\n')
+# input_code.insert(1.0, 'Write your code here\n')
+
 
 output_info = Text(
     window,
@@ -386,12 +387,47 @@ output_info = Text(
     # width=1000,
     # height=566
 )
-output_info.insert(1.0, 'Output is going here\n')
 
 input_window = canvas.create_window(745.0, 400.0, window=input_code, width=1000, height=566)
 output_window= canvas.create_window(745.0, 400.0, window=output_info, width=1000, height=566)
 
 canvas.itemconfig(output_window, state='hidden')
+
+input_code.insert(1.0, '''CREATE DATABASE Jatekforgalmazas;
+        USE Jatekforgalmazas;
+
+        --Letrehozzuk a markak tablat
+        CREATE TABLE Markak (
+            MarkaID INT UNIQUE PRIMARY KEY NOT NULL,
+            Nev VARCHAR(10),
+            AlapitasiDatum DATE,
+        );
+
+        /*
+        Letrehozzuk a termek tablat
+        */
+        CREATE TABLE Termek (
+            TermekID INT PRIMARY KEY,
+            Nev VARCHAR(100),
+            MarkaID INT FOREIGN KEY REFERENCES Markak (MarkaID),
+            Tomeg FLOAT,
+            GyartasiIdo DATETIME,
+        );
+
+        CREATE TABLE Uzletek (
+            UzletID INT PRIMARY KEY,
+            Nev VARCHAR(20),
+        );
+
+        CREATE TABLE TermekUzletben (
+            TermekID INT FOREIGN KEY REFERENCES Termek (TermekID),
+            UzletID INT FOREIGN KEY REFERENCES Uzletek (UzletID),
+        );
+
+        CREATE INDEX myIndex ON Uzletek(Nev, UzletID);
+
+        DROP TABLE Termek; 
+        --DROP DATABASE Jatekforgalmazas;''')
 
 window.resizable(False, False)
 window.mainloop()

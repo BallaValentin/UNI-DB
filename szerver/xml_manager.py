@@ -146,7 +146,7 @@ def add_database(xml_file, database_name):
         new_database.append(ET.Element('Tables'))
         root.append(new_database)
         tree.write(xml_file)
-        return (0, f'Database {database_name} has been added', 'te database', database_name)
+        return (0, f'Database {database_name} has been added', 'create database', database_name)
         
 ################################################################################    
 def add_table(xml_file, table_name, database_name):

@@ -25,7 +25,7 @@ def process_message(message_from_client):
                 response.append((0, f'Database {database_in_use} is currently in use was switched to {processed_message[1]}', 'use database', processed_message[1]))
                 database_in_use = processed_message[1]
             else:
-                response.append((-1, f'Database {database_in_use} is currently in use'))
+                response.append((1, f'Database {database_in_use} is currently in use', 'use database', processed_message[1]))
         else:
             print(processed_message[1])
             response.append((-2, 'The command is not implemented yet'))
@@ -44,14 +44,22 @@ def main():
         connectionSocket, addr = serverSocket.accept()
 
         message = connectionSocket.recv(4096).decode()
-        response = process_message(message)
-        print("Sending: \n\n", response)
-        
-        dumped_message = pickle.dumps(response)
-        print('\n\n',dumped_message)
+        if(message == 'get database name'):
+            if(database_in_use):
+                connectionSocket.send(database_in_use.encode())
+                connectionSocket.close()
+            else:
+                connectionSocket.send(''.encode())
+                connectionSocket.close()
+        else:
+            response = process_message(message)
+            print("Sending: \n\n", response)
+            
+            dumped_message = pickle.dumps(response)
+            print('\n\n',dumped_message)
 
-        connectionSocket.send(dumped_message)
-        connectionSocket.close()
+            connectionSocket.send(dumped_message)
+            connectionSocket.close()
         if message == "exit\n":
             break
 
