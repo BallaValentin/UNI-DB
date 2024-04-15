@@ -1,7 +1,7 @@
 
 # from tkinter import *
 # Explicit imports to satisfy Flake8
-from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage
+from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage, Label
 from tkinter import font as tkfont
 from pathlib import Path
 import client as cl
@@ -168,7 +168,7 @@ image_8 = canvas.create_image(
 
 canvas.create_text(
     32.0,
-    94.0,
+    114.0,
     anchor='nw',
     text='_______________',
     fill='#000000',
@@ -184,25 +184,32 @@ canvas.create_text(
     font=('Inter', 20 * -1)
 )
 
+label_current_database = Label(
+    canvas, text='Jatek',
+    font=('Inter', 20 * -1), 
+    bg='#d9d9d9',
+    anchor='center',
+)
+canvas.create_window(115, 120, window=label_current_database)
+
 def send_command():
-    message = entry_2.get('1.0', 'end')
-    print('sending command: ', message)
-    print()
-    cl.send_message(message)
+    message = input_code.get('1.0', 'end')
+    responses =  cl.send_message(message)
+    cl.process_response(responses, )
     
 
 # # # # # # # # # # # # # # # # # # # # # # RUN COMMAND BUTTON # # # # # # # # # # # # # # # # # # # # # #
 
-button_image_3 = PhotoImage(
+button_image_run_command = PhotoImage(
     file=relative_to_assets('button_3.png'))
-button_3 = Button(
-    image=button_image_3,
+button_run_command = Button(
+    image=button_image_run_command,
     borderwidth=0,
     highlightthickness=0,
     command=send_command,
     relief='flat'
 )
-button_3.place(
+button_run_command.place(
     x=736.0,
     y=25.0,
     width=237.0,
@@ -289,16 +296,24 @@ image_12 = canvas.create_image(
     image=image_image_12
 )
 
+def show_input():
+    canvas.itemconfig(input_window, state='normal')
+    canvas.itemconfig(output_window, state='hidden')
+
+def show_output():
+    canvas.itemconfig(output_window, state='normal')
+    canvas.itemconfig(input_window, state='hidden')
+
 button_image_7 = PhotoImage(
     file=relative_to_assets('button_7.png'))
-button_7 = Button(
+button_show_commands = Button(
     image=button_image_7,
     borderwidth=0,
     highlightthickness=0,
-    command=lambda: print('button_7 clicked'),
+    command=show_input,
     relief='flat'
 )
-button_7.place(
+button_show_commands.place(
     x=229.0,
     y=67.0,
     width=138.0,
@@ -307,14 +322,14 @@ button_7.place(
 
 button_image_8 = PhotoImage(
     file=relative_to_assets('button_8.png'))
-button_8 = Button(
+button_show_output = Button(
     image=button_image_8,
     borderwidth=0,
     highlightthickness=0,
-    command=lambda: print('button_8 clicked'),
+    command=show_output,
     relief='flat'
 )
-button_8.place(
+button_show_output.place(
     x=371.0,
     y=68.0,
     width=88.0,
@@ -344,22 +359,39 @@ entry_bg_2 = canvas.create_image(
     403.0,
     image=entry_image_2
 )
-entry_2 = Text(
+
+input_code = Text(
+    window,
     bd=0,
     bg='#D9D9F9',
     fg='#000716',
     highlightthickness=0,
-#    font='LucidaConsole'
     font='CourierNew',
     padx=15,
-    pady=5
+    pady=5,
+    # width=1000,
+    # height=566
 )
-entry_2.place(
-    x=245.0,
-    y=119.0,
-    width=1000.0,
-    height=566.0
+input_code.insert(1.0, 'Write your code here\n')
+
+output_info = Text(
+    window,
+    bd=0,
+    bg='#D9D9F9',
+    fg='#000716',
+    highlightthickness=0,
+    font='CourierNew',
+    padx=15,
+    pady=5,
+    # width=1000,
+    # height=566
 )
-entry_2.insert(1.0, 'Write here your code')
+output_info.insert(1.0, 'Output is going here\n')
+
+input_window = canvas.create_window(745.0, 400.0, window=input_code, width=1000, height=566)
+output_window= canvas.create_window(745.0, 400.0, window=output_info, width=1000, height=566)
+
+canvas.itemconfig(output_window, state='hidden')
+
 window.resizable(False, False)
 window.mainloop()

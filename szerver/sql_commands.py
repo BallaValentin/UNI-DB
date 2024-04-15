@@ -6,7 +6,7 @@ def create_database(database_name):
     return xml_manager.add_database(DATABASES_ROOT, database_name)
 
 def create_table(database_name, table_name, table_definitions):
-    output_message = xml_manager.add_table(DATABASES_ROOT, table_name, database_name)[1]
+    output_message = xml_manager.add_table(DATABASES_ROOT, table_name, database_name)
     for definition in table_definitions:
         attr_list = [definition[1]]
         if definition[2]:
