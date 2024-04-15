@@ -165,8 +165,8 @@ def parse_text(text_from_client):
 
     return outputs
 
-sql = ''' 
-          INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
-          INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
-          '''
-parse_text(sql)
+# sql = ''' 
+#           INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
+#           INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
+#           '''
+# parse_text(sql)

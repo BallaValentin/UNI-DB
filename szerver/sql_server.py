@@ -1,30 +1,64 @@
 import sql_commands
 import sql_parser
-import socket
+from socket import *
+import pickle
 
 database_in_use = None
 
 def process_message(message_from_client):
     global database_in_use
     processed_messages = sql_parser.parse_text(message_from_client)
+    response = []
     for processed_message in processed_messages:
         if processed_message[0] == 'create database':
-            sql_commands.create_database(processed_message[1])
+            response.append(sql_commands.create_database(processed_message[1]))
         elif processed_message[0] == 'create table':
-            sql_commands.create_table(database_in_use, processed_message[1], processed_message[2])
+            response.append(sql_commands.create_table(database_in_use, processed_message[1], processed_message[2]))
         elif processed_message[0] == 'create index':
-            sql_commands.create_index(database_in_use, processed_message[1], processed_message[2], processed_message[3])
+            response.append(sql_commands.create_index(database_in_use, processed_message[1], processed_message[2], processed_message[3]))
         elif processed_message[0] == 'drop database':
-            sql_commands.drop_database(processed_message[1])
+            response.append(sql_commands.drop_database(processed_message[1]))
         elif processed_message[0] == 'drop table':
-            sql_commands.drop_table(database_in_use, processed_message[1])
+            response.append(sql_commands.drop_table(database_in_use, processed_message[1]))
         elif processed_message[0] == 'use database':
             if not database_in_use:
+                response.append((0, f'Database {database_in_use} is currently in use was switched to {processed_message[1]}'))
                 database_in_use = processed_message[1]
             else:
-                print(f'Database {database_in_use} is currently in use')
+                response.append((-1, f'Database {database_in_use} is currently in use'))
         else:
             print(processed_message[1])
+            response.append((-2, 'The command is not implemented yet'))
+    return response
+
+def main():
+    # process_message(text_from_client)
+
+    servername = "localhost"
+    serverPort = 5656
+    serverSocket = socket(AF_INET, SOCK_STREAM)
+    serverSocket.bind((servername, serverPort))
+    serverSocket.listen(1)
+    print ("The server is ready to receive")
+    while True:
+        connectionSocket, addr = serverSocket.accept()
+
+        message = connectionSocket.recv(4096).decode()
+        response = process_message(message)
+        print("Sending: \n\n", response)
+        
+        dumped_message = pickle.dumps(response)
+        print('\n\n',dumped_message)
+
+        connectionSocket.send(dumped_message)
+        connectionSocket.close()
+        if message == "exit\n":
+            break
+
+if __name__ == '__main__':
+    main()
+
+
 
 text_from_client = """
         CREATE DATABASE Jatekforgalmazas;
@@ -63,4 +97,3 @@ text_from_client = """
         DROP TABLE Termek; 
         --DROP DATABASE Jatekforgalmazas;
         """
-process_message(text_from_client)
