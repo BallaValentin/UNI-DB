@@ -109,18 +109,51 @@ def parse_use_database(request, outputs):
         outputs.append(output)
 
 def parse_insert_into(request, outputs):
-    pattern = r'^\s*INSERT\s+INTO\s+([a-zA-Z]\w*)\s*\(([^)]+)\)\s+VALUES\s+\(([^)]+)\)\s*'
+    pattern = r'^\s*INSERT\s+INTO\s+([a-zA-Z]\w*)\s*\(([^)]+)\)\s+VALUES\s+\(([^)]+)\)\s*$'
     match = re.match(pattern, request,re.IGNORECASE)
     if not match:
         output = [-7, 'Error at insert into: invalid pattern']
-        print(output)
         outputs.append(output)
     else:
         table_name = match.group(1)
-        attributes = match.group(2)
-        values = match.group(3)
+        attributes = re.split(r'\s*,\s*', match.group(2), re.IGNORECASE)
+        for attribute in attributes:
+            if not re.match(r'[A-Za-z]\w*', attribute, re.IGNORECASE):
+                output = [-7, 'Error at insert into: invalid pattern']
+                outputs.append(output)
+                return
+        values = re.split(r'\s*,\s*', match.group(3), re.IGNORECASE)
+        if len(attributes) != len(values):
+            output = [-7, 'Error at insert into: invalid pattern']
+            outputs.append(output)
+            return
         output = ['insert into', table_name, attributes, values]
-        print(output)
+        outputs.append(output)
+
+def parse_delete_from(request, outputs):
+    pattern = r'^\s*DELETE\s+FROM\s+([a-zA-Z]\w*)\s+WHERE\s+(.*)\s*$'
+    match = re.match(pattern, request,re.IGNORECASE)
+    if not match:
+        output = [-8, 'Error at delete from: invalid pattern']
+        outputs.append(output)
+    else:
+        table_name = match.group(1)
+        conditions = re.split(r'\s*AND\s*', match.group(2), re.IGNORECASE)
+        processed_conditions = []
+        for condition in conditions:
+            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*)\s*(=|!=|<>|<|>|<=|>=)\s*(.+)\s*$'
+            match = re.match(pattern, condition, re.IGNORECASE)
+            if not match:
+                output = [-8, 'Error at delete from: invalid pattern']
+                outputs.append(output)
+                return
+            is_negated = (False if match.group(1) else True)
+            attr_name = match.group(2)
+            relation = match.group(3)
+            value = match.group(4)
+            processed_conditions.append((is_negated, attr_name, relation, value))
+
+        output = ['delete from', table_name, processed_conditions]
         outputs.append(output)
 
 
@@ -147,6 +180,8 @@ def handle_request(request, outputs):
         parse_use_database(request, outputs)
     elif re.match(r'^\s*INSERT\s+INTO\s+', request, re.IGNORECASE):
         parse_insert_into(request, outputs)
+    elif re.match(r'^\s*DELETE\s+FROM\s+', request, re.IGNORECASE):
+        parse_delete_from(request, outputs)
     else:
         handle_invalid_request(outputs)
 
@@ -158,15 +193,10 @@ def parse_text(text_from_client):
     requests = re.findall(r'[^;]+;?', text_from_client)
 
     for request in requests:
-        if (request[-1] != ';'):
-            handle_missing_semicolon(outputs)
-        else:
-            handle_request(request[:-1], outputs)
+        if not re.match(r'^\s*$', request, re.IGNORECASE):
+            if (request[-1] != ';'):
+                handle_missing_semicolon(outputs)
+            else:
+                handle_request(request[:-1], outputs)
 
     return outputs
-
-sql = ''' 
-          INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
-          INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
-          '''
-parse_text(sql)
