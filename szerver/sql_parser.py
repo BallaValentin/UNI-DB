@@ -108,8 +108,28 @@ def parse_use_database(request, outputs):
         output = ['use database', database_name]
         outputs.append(output)
 
+def parse_insert_into(request, outputs):
+    pattern = r'^\s*INSERT\s+INTO\s+([a-zA-Z]\w*)\s*\(([^)]+)\)\s+VALUES\s+\(([^)]+)\)\s*'
+    match = re.match(pattern, request,re.IGNORECASE)
+    if not match:
+        output = [-7, 'Error at insert into: invalid pattern']
+        print(output)
+        outputs.append(output)
+    else:
+        table_name = match.group(1)
+        attributes = match.group(2)
+        values = match.group(3)
+        output = ['insert into', table_name, attributes, values]
+        print(output)
+        outputs.append(output)
+
+
 def handle_invalid_request(outputs):
     output = [-100, 'Error: invalid request']
+    outputs.append(output)
+
+def handle_missing_semicolon(outputs):
+    output = [-101, 'Error: missing semicolon after request']
     outputs.append(output)
 
 def handle_request(request, outputs):
@@ -125,18 +145,28 @@ def handle_request(request, outputs):
         parse_drop_table(request, outputs)
     elif re.match(r'^\s*USE\s+', request, re.IGNORECASE):
         parse_use_database(request, outputs)
+    elif re.match(r'^\s*INSERT\s+INTO\s+', request, re.IGNORECASE):
+        parse_insert_into(request, outputs)
     else:
-        handle_invalid_request()
+        handle_invalid_request(outputs)
 
 def parse_text(text_from_client):
     outputs = []
     text_from_client = re.sub(r'--.*', '', text_from_client)
     text_from_client = re.sub(r'/\*(?s:.*?)\*/', '', text_from_client)
 
-    requests = text_from_client.split(';')
-    requests = requests[:-1]
+    requests = re.findall(r'[^;]+;?', text_from_client)
 
     for request in requests:
-        handle_request(request, outputs)
+        if (request[-1] != ';'):
+            handle_missing_semicolon(outputs)
+        else:
+            handle_request(request[:-1], outputs)
 
     return outputs
+
+sql = ''' 
+          INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
+          INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
+          '''
+parse_text(sql)
