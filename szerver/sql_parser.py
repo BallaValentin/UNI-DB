@@ -131,6 +131,15 @@ def parse_insert_into(request, outputs):
         outputs.append(output)
 
 def parse_delete_from(request, outputs):
+    operators = {
+        '=' : '$eq',
+        '<' : '$lt',
+        '>' : '$gt',
+        '<>' : '$ne',
+        '!=' : '$ne',
+        '<=' : '$lte',
+        '>=' : '$gte',
+    }
     pattern = r'^\s*DELETE\s+FROM\s+([a-zA-Z]\w*)\s+WHERE\s+(.*)\s*$'
     match = re.match(pattern, request,re.IGNORECASE)
     if not match:
@@ -149,9 +158,9 @@ def parse_delete_from(request, outputs):
                 return
             is_negated = (False if match.group(1) else True)
             attr_name = match.group(2)
-            relation = match.group(3)
+            operator = operators[match.group(3)]
             value = match.group(4)
-            processed_conditions.append((is_negated, attr_name, relation, value))
+            processed_conditions.append((is_negated, attr_name, operator, value))
 
         output = ['delete from', table_name, processed_conditions]
         outputs.append(output)
