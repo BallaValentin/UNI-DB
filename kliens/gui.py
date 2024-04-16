@@ -1,6 +1,7 @@
 # from tkinter import *
 # Explicit imports to satisfy Flake8
-from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage, Label
+from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage, Label, ttk
+import tkinter as tk
 from tkinter import font as tkfont
 from pathlib import Path
 import client as cl
@@ -185,7 +186,7 @@ canvas.create_text(
 
 label_current_database = Label(
     canvas, 
-    text=cl.get_database_in_use_name(),
+    text=cl.get_current_database(),
     font=('Inter', 20 * -1), 
     bg='#d9d9d9',
     anchor='center',
@@ -196,6 +197,8 @@ def send_command():
     message = input_code.get('1.0', 'end')
     responses =  cl.send_message(message)
     cl.process_response(responses, output_info, label_current_database)
+    cl.update_current_database(label_current_database)
+    cl.update_tree_view(tree_view)
     
 
 # # # # # # # # # # # # # # # # # # # # # # RUN COMMAND BUTTON # # # # # # # # # # # # # # # # # # # # # #
@@ -393,6 +396,10 @@ output_window= canvas.create_window(745.0, 400.0, window=output_info, width=1000
 
 canvas.itemconfig(output_window, state='hidden')
 
+tree_view = ttk.Treeview()
+
+tree_view_window = canvas.create_window(117.0, 428.0, window=tree_view, width=205, height=538)
+
 input_code.insert(1.0, '''CREATE DATABASE Jatekforgalmazas;
         USE Jatekforgalmazas;
 
@@ -428,6 +435,7 @@ input_code.insert(1.0, '''CREATE DATABASE Jatekforgalmazas;
 
         DROP TABLE Termek; 
         --DROP DATABASE Jatekforgalmazas;''')
+cl.refresh_current_database_and_tree_view(label_current_database, tree_view)
 
 window.resizable(False, False)
 window.mainloop()

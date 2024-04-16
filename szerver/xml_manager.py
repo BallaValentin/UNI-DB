@@ -373,3 +373,21 @@ def remove_table(xml_file, table_name, database_name):
                   .format(database_name)).remove(table)
         tree.write(xml_file)
         return (0, f'Table {table_name} of database {database_name} has been removed')
+
+################################################################################
+def get_treeview(xml_file):
+    root, _ = xml_init(xml_file)
+    database_dict = {}
+    databases = root.findall("./DataBase")
+    for database in databases:
+        database_name = database.get('dataBaseName')
+        tables_list = []
+        tables = database.find("./Tables")
+        if tables:
+            for table in tables.findall("Table"):
+                tables_list.append(table.get('tableName'))
+        database_dict[database_name] = tables_list
+    print(database_dict)
+    return database_dict
+
+    

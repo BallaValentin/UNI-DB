@@ -31,6 +31,13 @@ def process_message(message_from_client):
             response.append((-2, 'The command is not implemented yet'))
     return response
 
+def handle_get_request(message):
+    if message == 'database name':
+        return database_in_use
+    elif message == 'tree view':
+        return sql_commands.get_treeview()
+                
+
 def main():
     # process_message(text_from_client)
 
@@ -43,25 +50,18 @@ def main():
     while True:
         connectionSocket, addr = serverSocket.accept()
 
-        message = connectionSocket.recv(4096).decode()
-        if(message == 'get database name'):
-            if(database_in_use):
-                connectionSocket.send(database_in_use.encode())
-                connectionSocket.close()
-            else:
-                connectionSocket.send(''.encode())
-                connectionSocket.close()
-        else:
-            response = process_message(message)
-            print("Sending: \n\n", response)
-            
-            dumped_message = pickle.dumps(response)
-            print('\n\n',dumped_message)
+        message = pickle.loads(connectionSocket.recv(4096))
+        if message[0] == 'get':
+            response = handle_get_request(message[1])
+        elif message[0] == 'command':
+            response = process_message(message[1])
+        
+        print("Sending: \n\n", response)
+        dumped_message = pickle.dumps(response)
+        print('\n\n',dumped_message)
 
-            connectionSocket.send(dumped_message)
-            connectionSocket.close()
-        if message == "exit\n":
-            break
+        connectionSocket.send(dumped_message)
+        connectionSocket.close()
 
 if __name__ == '__main__':
     main()

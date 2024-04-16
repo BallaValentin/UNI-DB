@@ -2,26 +2,45 @@ from socket import *
 import pickle
 import gui_controller as gc
 
-def get_database_in_use_name():
+def get_info(info):
     serverName = 'localhost'
     serverPort = 5656
     clientSocket = socket(AF_INET, SOCK_STREAM)
     clientSocket.connect((serverName, serverPort))
-    clientSocket.send('get database name'.encode())
+    message = ('get', info)
+    clientSocket.send(pickle.dumps(message))
     
-    print('From Client:\n\n', 'get database name')
-    response = clientSocket.recv(1024).decode()
-    print('From Server:\n\n', response)
+    print('From Client:\n\n', f'get {info}')
+    response = clientSocket.recv(1024)
+    loaded_responses = pickle.loads(response)
+    print('From Server:\n\n', loaded_responses)
 
     clientSocket.close()
-    return response
+    return loaded_responses
+
+def get_current_database():
+    return get_info('database name')
+
+def get_tree_view():
+    return get_info('tree view')
+
+def update_tree_view(tree_view):
+    gc.update_tree_view(tree_view, get_tree_view())
+
+def update_current_database(label):
+    gc.update_current_database(label, get_current_database())
+
+def refresh_current_database_and_tree_view(label, tree_view):
+    update_current_database(label)
+    update_tree_view(tree_view)
 
 def send_message(message):
     serverName = 'localhost'
     serverPort = 5656
     clientSocket = socket(AF_INET, SOCK_STREAM)
     clientSocket.connect((serverName, serverPort))
-    clientSocket.send(message.encode())
+    message = ('command', message)
+    clientSocket.send(pickle.dumps(message))
     
     print('From Client:\n\n', message)
     response = clientSocket.recv(1024)
