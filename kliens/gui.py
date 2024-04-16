@@ -1,10 +1,11 @@
 # from tkinter import *
 # Explicit imports to satisfy Flake8
-from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage, Label, ttk
+from tkinter import Tk, Canvas, Entry, Text, Button, PhotoImage, Label, ttk, messagebox, filedialog
 import tkinter as tk
 from tkinter import font as tkfont
 from pathlib import Path
 import client as cl
+import gui_controller as gc
 import os
 
 # A modul elérési útvonala
@@ -28,6 +29,11 @@ window.configure(bg = '#808DB8')
 logo = PhotoImage(file = relative_to_logo('logo.png'))
 window.iconphoto(False, logo)
 window.title('UNI-DB')
+
+icons = {
+    'database' : PhotoImage(file='database_icon_20x20.png'),
+    'table': PhotoImage(file='table_icon_20x20.png'),
+}
 
 canvas = Canvas(
     window,
@@ -98,25 +104,25 @@ image_6 = canvas.create_image(
     image=image_image_6
 )
 
-entry_image_1 = PhotoImage(
-    file=relative_to_assets('entry_1.png'))
-entry_bg_1 = canvas.create_image(
-    116.5,
-    445.0,
-    image=entry_image_1
-)
-entry_1 = Text(
-    bd=0,
-    bg='#D9D9D9',
-    fg='#000716',
-    highlightthickness=0
-)
-entry_1.place(
-    x=23.0,
-    y=203.0,
-    width=187.0,
-    height=482.0
-)
+# entry_image_1 = PhotoImage(
+#     file=relative_to_assets('entry_1.png'))
+# entry_bg_1 = canvas.create_image(
+#     116.5,
+#     445.0,
+#     image=entry_image_1
+# )
+# entry_1 = Text(
+#     bd=0,
+#     bg='#D9D9D9',
+#     fg='#000716',
+#     highlightthickness=0
+# )
+# entry_1.place(
+#     x=23.0,
+#     y=203.0,
+#     width=187.0,
+#     height=482.0
+# )
 
 button_image_1 = PhotoImage(
     file=relative_to_assets('button_1.png'))
@@ -186,7 +192,7 @@ canvas.create_text(
 
 label_current_database = Label(
     canvas, 
-    text=cl.get_current_database(),
+    text='',
     font=('Inter', 20 * -1), 
     bg='#d9d9d9',
     anchor='center',
@@ -198,7 +204,7 @@ def send_command():
     responses =  cl.send_message(message)
     cl.process_response(responses, output_info, label_current_database)
     cl.update_current_database(label_current_database)
-    cl.update_tree_view(tree_view)
+    cl.update_tree_view(tree_view, icons)
     
 
 # # # # # # # # # # # # # # # # # # # # # # RUN COMMAND BUTTON # # # # # # # # # # # # # # # # # # # # # #
@@ -233,54 +239,6 @@ image_10 = canvas.create_image(
     331.0,
     32.0,
     image=image_image_10
-)
-
-button_image_4 = PhotoImage(
-    file=relative_to_assets('button_4.png'))
-button_4 = Button(
-    image=button_image_4,
-    borderwidth=0,
-    highlightthickness=0,
-    command=lambda: print('button_4 clicked'),
-    relief='flat'
-)
-button_4.place(
-    x=450.0,
-    y=14.0,
-    width=192.0,
-    height=35.0
-)
-
-button_image_5 = PhotoImage(
-    file=relative_to_assets('button_5.png'))
-button_5 = Button(
-    image=button_image_5,
-    borderwidth=0,
-    highlightthickness=0,
-    command=lambda: print('button_5 clicked'),
-    relief='flat'
-)
-button_5.place(
-    x=235.0,
-    y=11.0,
-    width=197.0,
-    height=42.0
-)
-
-button_image_6 = PhotoImage(
-    file=relative_to_assets('button_6.png'))
-button_6 = Button(
-    image=button_image_6,
-    borderwidth=0,
-    highlightthickness=0,
-    command=lambda: print('button_6 clicked'),
-    relief='flat'
-)
-button_6.place(
-    x=22.0,
-    y=11.0,
-    width=192.0,
-    height=40.0
 )
 
 image_image_11 = PhotoImage(
@@ -375,7 +333,6 @@ input_code = Text(
     # width=1000,
     # height=566
 )
-# input_code.insert(1.0, 'Write your code here\n')
 
 
 output_info = Text(
@@ -398,7 +355,60 @@ canvas.itemconfig(output_window, state='hidden')
 
 tree_view = ttk.Treeview()
 
-tree_view_window = canvas.create_window(117.0, 428.0, window=tree_view, width=205, height=538)
+tree_view_window = canvas.create_window(
+    117.0, 428.0,
+    window=tree_view,
+    width=205,
+    height=538
+)
+
+button_image_6 = PhotoImage(
+    file=relative_to_assets('button_6.png'))
+button_new_query = Button(
+    image=button_image_6,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: gc.new_query(input_code),
+    relief='flat'
+)
+button_new_query.place(
+    x=22.0,
+    y=11.0,
+    width=192.0,
+    height=40.0
+)
+
+button_image_5 = PhotoImage(
+    file=relative_to_assets('button_5.png'))
+button_save_query = Button(
+    image=button_image_5,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: gc.save_query(input_code, output_info),
+    relief='flat'
+)
+button_save_query.place(
+    x=235.0,
+    y=11.0,
+    width=197.0,
+    height=42.0
+)
+
+button_image_4 = PhotoImage(
+    file=relative_to_assets('button_4.png'))
+button_load_query = Button(
+    image=button_image_4,
+    borderwidth=0,
+    highlightthickness=0,
+    command=lambda: gc.load_query(input_code),
+    relief='flat'
+)
+button_load_query.place(
+    x=450.0,
+    y=14.0,
+    width=192.0,
+    height=35.0
+)
 
 input_code.insert(1.0, '''CREATE DATABASE Jatekforgalmazas;
         USE Jatekforgalmazas;
@@ -435,7 +445,8 @@ input_code.insert(1.0, '''CREATE DATABASE Jatekforgalmazas;
 
         DROP TABLE Termek; 
         --DROP DATABASE Jatekforgalmazas;''')
-cl.refresh_current_database_and_tree_view(label_current_database, tree_view)
+
+cl.refresh_current_database_and_tree_view(label_current_database, tree_view, icons)
 
 window.resizable(False, False)
 window.mainloop()
