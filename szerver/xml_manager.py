@@ -50,6 +50,34 @@ def attribute_exists(xml_file, attr_name, table_name, database_name):
     else:
         return (1, f'Attribute {attr_name} already exists in {table_name} table')
     
+################################################################################
+def get_attr_info(xml_file, attr_name, table_name, database_name):
+    root, _ = xml_init(xml_file)
+    if not database_exists(xml_file, database_name)[0]:
+        return (-1, f'Database {database_name} doesn`t exist')
+    if not table_exists(xml_file, table_name, database_name)[0]:
+        return (-1, f'Table {table_name} doesn`t exist')
+    if not attribute_exists(xml_file, attr_name, table_name, database_name)[0]:
+        return (-1, f'{attr_name} is not an attribute of {table_name}')
+    table_attr = root.find("./Database[@dataBaseName='{}']/Tables/Table[@tableName='{}']/Structure/Attribute[@attributeName='{}']"
+                           .format(database_name.upper(), table_name.upper(), attr_name.upper()))
+    attr_type = table_attr.get('type')
+    attr_length = table_attr.get('length')
+    attr_null = True if table_attr.get('isnull') == '1' else False
+    primary_key_attr = bool(is_primary_key(xml_file, attr_name, table_name, database_name)[0])
+    foreign_key_attr = bool(is_foreign_key(xml_file, attr_name, table_name, database_name)[0])
+    unique_key_attr = bool(is_unique_key(xml_file, attr_name, table_name, database_name)[0])
+    attr_info = {
+        'type' : attr_type, 
+        'length' : attr_length, 
+        'null' : attr_null, 
+        'primary key' : primary_key_attr, 
+        'foreign key' : foreign_key_attr, 
+        'unique' : unique_key_attr
+        }
+
+    return (0, attr_info)
+    
 ################################################################################    
 def is_primary_key(xml_file, attr_name, table_name, database_name):
     root, _ = xml_init(xml_file)

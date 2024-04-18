@@ -1,5 +1,8 @@
+import dateutil.parser
 import xml_manager
 import mongo_manager
+import re
+import dateutil
 
 DATABASES_ROOT = './DataBases.xml'
 
@@ -41,6 +44,37 @@ def insert_into(database_name, table_name, attr_names, value_list):
         attr_name = attr_value[0]
         if not xml_manager.attribute_exists(DATABASES_ROOT, database_name, table_name, attr_name):
             return (-1, f'Error at insert into:  {table_name} has no attributes named {attr_value[0]}')
+        (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
+        if(attr_info['type'] == 'CHAR'):
+            length = int(attr_info['length'])
+            if(length < len(attr_value[1])):
+                return (-1, f'Error at insert into: value too long')
+        elif(attr_info['type'] == 'INT'):
+            pattern = r'^(0|-?[1-9][0-9]*)$'
+            if not re.match(pattern, attr_value[1]):
+                return (-1, f'Error at insert into: incorrect int value')
+        elif(attr_info['type'] == 'FLOAT'):
+            pattern = r'^(0|-?0[.][0-9]*|-?[1-9][0-9]*([.][0-9]*)?)$'
+            if not re.match(pattern, attr_value[1]):
+                return (-1, f'Error at insert into: incorrect float value')
+        elif(attr_info['type'] == 'DATE'):
+            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            if not re.match(pattern, attr_value[1]):
+                return (-1, f'Error at insert into: incorrect date value')
+            try:
+                if not dateutil.parser.parse(attr_value[1]):
+                    return (-1, f'Error at insert into: incorrect date value')
+            except ValueError:
+                return (-1, f'Error at insert into: incorrect date value')
+        elif(attr_info['type'] == 'DATETIME'):
+            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}[0-9]{2}:[0-9]{2}([0-9]{2})?$'
+            if not re.match(pattern, attr_value[1]):
+                return (-1, f'Error at insert into: incorrect datetime value')
+            try:
+                if not dateutil.parser.parse(attr_value[1]):
+                    return (-1, f'Error at insert into: incorrect datetime value')
+            except ValueError:
+                return (-1, f'Error at insert into: incorrect datetime value')
          
     primary_key = None
     primary_key_value = None
@@ -71,6 +105,6 @@ def delete_from(database_name, table_name, conditions):
         if not xml_manager.attribute_exists(DATABASES_ROOT, database_name, table_name, attr_name):
             return (-1, f'{attr_name} not an attribute of {table_name}')
     mongo_manager.delete_from(database_name, table_name, conditions)
-    return (0, f'Requested values have been succesfully removed from {table_name}')
+    return (0, f'Deletion from {table_name} performed succesfully')
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
