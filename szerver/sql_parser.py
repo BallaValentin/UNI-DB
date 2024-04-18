@@ -208,6 +208,9 @@ def parse_text(text_from_client):
             else:
                 handle_request(request[:-1], outputs)
 
+<<<<<<< HEAD
+    return outputs
+=======
     return outputs
 
 # sql = ''' 
