@@ -252,8 +252,8 @@ def add_attribute(xml_file, attr_name, table_name, database_name, parameters):
                         .format(database_name_upper, table_name_upper)).get('rowLength'))
         new_attribute = ET.Element('Attribute')
         new_attribute.set('attributeName', attr_name_upper)
-        new_attribute.set('type', parameters[0])
-        if(parameters[0].lower() == 'varchar'):
+        new_attribute.set('type', parameters[0].upper())
+        if(parameters[0].upper() == 'VARCHAR'):
             new_attribute.set('length', parameters[1])
             new_attribute.set('isnull', parameters[2])
             len += int(parameters[1])
