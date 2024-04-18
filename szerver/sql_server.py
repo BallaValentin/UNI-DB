@@ -18,6 +18,10 @@ def process_message(message_from_client):
             sql_commands.drop_database(processed_message[1])
         elif processed_message[0] == 'drop table':
             sql_commands.drop_table(database_in_use, processed_message[1])
+        elif processed_message[0] == 'insert into':
+            sql_commands.drop_table(database_in_use, processed_message[1], processed_message[2], processed_messages[3])
+        elif processed_message[0] == 'delete_from':
+            sql_commands.drop_table(database_in_use, processed_message[1], processed_message[2])
         elif processed_message[0] == 'use database':
             if not database_in_use:
                 database_in_use = processed_message[1]

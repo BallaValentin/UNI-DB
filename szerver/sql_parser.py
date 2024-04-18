@@ -139,6 +139,7 @@ def parse_delete_from(request, outputs):
         '!=' : '$ne',
         '<=' : '$lte',
         '>=' : '$gte',
+        'not' : '$not'
     }
     pattern = r'^\s*DELETE\s+FROM\s+([a-zA-Z]\w*)\s+WHERE\s+(.*)\s*$'
     match = re.match(pattern, request,re.IGNORECASE)
@@ -156,11 +157,16 @@ def parse_delete_from(request, outputs):
                 output = [-8, 'Error at delete from: invalid pattern']
                 outputs.append(output)
                 return
-            is_negated = (False if match.group(1) else True)
+            negation = match.group(1).lower() if match.group(1) else None
             attr_name = match.group(2)
             operator = operators[match.group(3)]
             value = match.group(4)
-            processed_conditions.append((is_negated, attr_name, operator, value))
+            if negation:
+                print(negation)
+                negation = re.sub(r'\s+$', '', negation)
+                processed_conditions.append((operators[negation], attr_name, operator, value))
+            else:
+                processed_conditions.append((attr_name, operator, value))
 
         output = ['delete from', table_name, processed_conditions]
         outputs.append(output)
@@ -209,3 +215,8 @@ def parse_text(text_from_client):
                 handle_request(request[:-1], outputs)
 
     return outputs
+
+text = '''
+delete from Alkalmazottak WHERE Datum = '2007/04/01' AND Nev = 'Kiss Lajos' AND NOT Fizetes > 3000;
+'''
+print(parse_text(text))
