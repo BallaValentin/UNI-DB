@@ -63,10 +63,6 @@ def insert_into(database_name, table_name, attr_names, value_list):
             if not re.match(pattern, attr_value[1]):
                 return (-1, f'Error at insert into: incorrect float value')
         elif(attr_info['type'] == 'DATE'):
-            print("/////////////////////////////////////////////////////////////")
-            ic(attr_info)
-            ic(attr_value)
-            print("/////////////////////////////////////////////////////////////")
             pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
             if not re.match(pattern, attr_value[1]):
                 return (-1, f'Error at insert into: incorrect date value')
@@ -90,7 +86,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
 
     for attr_value in attr_values:
         attr_name = attr_value[0]
-        if xml_manager.is_primary_key(DATABASES_ROOT, database_name, table_name, attr_name):
+        if xml_manager.is_primary_key(DATABASES_ROOT, attr_name, table_name, database_name)[0]:
             primary_key = attr_name
             primary_key_value = str(attr_value[1])
             break

@@ -6,7 +6,7 @@ def insert_into(database_name, table_name, key_value, attr_values):
     db = client[database_name]
     collection = db[table_name]
     value = '#'.join(attr_values)
-    document = { 'key': key_value, 'value': value }
+    document = { '_id': key_value, 'value': value }
     collection.insert_one(document)
     ic(collection, document, value, attr_values, db, client)
     
