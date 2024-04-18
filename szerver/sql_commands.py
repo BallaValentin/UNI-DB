@@ -3,6 +3,7 @@ import xml_manager
 import mongo_manager
 import re
 import dateutil
+from icecream import ic
 
 DATABASES_ROOT = './DataBases.xml'
 
@@ -41,10 +42,12 @@ def insert_into(database_name, table_name, attr_names, value_list):
         return (-1, 'Error at insert into: duplicate attributes')
     attr_values = zip(attr_names, value_list)
     attr_values = sorted(attr_values, key=lambda x: x[0])
+    ic(attr_values)
 
     for attr_value in attr_values:
         attr_name = attr_value[0]
-        if not xml_manager.attribute_exists(DATABASES_ROOT, database_name, table_name, attr_name):
+        ic(attr_name, table_name, database_name)
+        if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
             return (-1, f'Error at insert into:  {table_name} has no attributes named {attr_value[0]}')
         (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
         if(attr_info['type'] == 'CHAR'):
@@ -60,6 +63,10 @@ def insert_into(database_name, table_name, attr_names, value_list):
             if not re.match(pattern, attr_value[1]):
                 return (-1, f'Error at insert into: incorrect float value')
         elif(attr_info['type'] == 'DATE'):
+            print("/////////////////////////////////////////////////////////////")
+            ic(attr_info)
+            ic(attr_value)
+            print("/////////////////////////////////////////////////////////////")
             pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
             if not re.match(pattern, attr_value[1]):
                 return (-1, f'Error at insert into: incorrect date value')
@@ -88,9 +95,10 @@ def insert_into(database_name, table_name, attr_names, value_list):
             primary_key_value = str(attr_value[1])
             break
     
-    values = ()
+    values = []
     for attr_value in attr_values:
-        name, value = attr_value[0:1]
+        name = attr_value[0]
+        value = attr_value[1]
         if name != primary_key:
             values.append(str(value))
 

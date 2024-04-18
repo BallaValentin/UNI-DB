@@ -82,8 +82,9 @@ def get_attr_info(xml_file, attr_name, table_name, database_name):
         return (-1, f'Table {table_name_upper} doesn`t exist')
     if not attribute_exists(xml_file, attr_name_upper, table_name_upper, database_name_upper)[0]:
         return (-1, f'{attr_name_upper} is not an attribute of {table_name_upper}')
-    table_attr = root.find("./Database[@dataBaseName='{}']/Tables/Table[@tableName='{}']/Structure/Attribute[@attributeName='{}']"
+    table_attr = root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/Structure/Attribute[@attributeName='{}']"
                            .format(database_name_upper, table_name_upper, attr_name_upper))
+    ic(table_attr)
     attr_type = table_attr.get('type')
     attr_length = table_attr.get('length')
     attr_null = True if table_attr.get('isnull') == '1' else False
@@ -387,7 +388,7 @@ def add_unique_key(xml_file, attr_name, table_name, database_name):
 ################################################################################
 def add_index(xml_file, index_name, database_name, ref_table_name, ref_attr):
     index_name_upper = index_name.upper()
-    ref_attr_upper = ref_attr.upper()
+    ref_attr_upper = [attr.upper() for attr in ref_attr]
     ref_table_name_upper = ref_table_name.upper()
     database_name_upper = database_name.upper()
     root, tree = xml_init(xml_file)
