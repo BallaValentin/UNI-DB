@@ -1,6 +1,7 @@
 import xml.etree.ElementTree as ET
 import os
 import re
+from icecream import ic
 
 def xml_init(path_to_xml):
     if os.path.exists(path_to_xml):
@@ -162,6 +163,7 @@ def add_database(xml_file, database_name):
     else:
         new_database = ET.Element('DataBase')
         new_database.set('dataBaseName', database_name.upper())
+        new_database.set('displayName', database_name)
         new_database.append(ET.Element('Tables'))
         root.append(new_database)
         tree.write(xml_file)
@@ -177,6 +179,7 @@ def add_table(xml_file, table_name, database_name):
     else:
         new_table = ET.Element('Table')
         new_table.set('tableName', table_name.upper())
+        new_table.set('displayName', table_name)
         file_name = table_name.upper() + '.kv'
         new_table.set('fileName', file_name)
         row_length = '0'
@@ -401,12 +404,12 @@ def get_treeview(xml_file):
     database_dict = {}
     databases = root.findall("./DataBase")
     for database in databases:
-        database_name = database.get('dataBaseName')
+        database_name = database.get('displayName')
         tables_list = []
         tables = database.find("./Tables")
         if tables:
             for table in tables.findall("Table"):
-                tables_list.append(table.get('tableName'))
+                tables_list.append(table.get('displayName'))
         database_dict[database_name] = tables_list
     print(database_dict)
     return database_dict

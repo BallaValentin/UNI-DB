@@ -1,6 +1,7 @@
 from socket import *
 import pickle
 import gui_controller as gc
+from icecream import ic
 
 def connect_to_server():
     serverName = 'localhost'
@@ -10,17 +11,11 @@ def connect_to_server():
     return clientSocket
 
 def send_and_close_connection(clientSocket, message):
-    print('From Client:    ', message)
+    ic('From Client: ', message)
     clientSocket.send(pickle.dumps(message))
     response = clientSocket.recv(1024)
     loaded_responses = pickle.loads(response)
-    print('From Server:    ', end='')
-    if isinstance(response, tuple):
-        for response in loaded_responses:
-            print(response)
-    else:
-        print(loaded_responses)
-    
+    ic('From Server: ', loaded_responses)
     clientSocket.close()
     return loaded_responses
 

@@ -2,6 +2,7 @@ import sql_commands
 import sql_parser
 from socket import *
 import pickle
+from icecream import ic
 
 database_in_use = None
 
@@ -60,9 +61,8 @@ def main():
         elif message[0] == 'command':
             response = process_message(message[1])
         
-        print("Sending: \n\n", response)
+        ic('Sending: \n\n', response)
         dumped_message = pickle.dumps(response)
-        print('\n\n',dumped_message)
 
         connectionSocket.send(dumped_message)
         connectionSocket.close()
