@@ -215,8 +215,8 @@ def parse_text(text_from_client):
                 handle_request(request[:-1], outputs)
 
     return outputs
-
-text = '''
-delete from Alkalmazottak WHERE Datum = '2007/04/01' AND Nev = 'Kiss Lajos' AND NOT Fizetes > 3000;
-'''
-print(parse_text(text))
+# sql = ''' 
+#           INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
+#           INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
+#           '''
+# parse_text(sql)

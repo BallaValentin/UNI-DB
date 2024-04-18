@@ -7,9 +7,7 @@ def create_database(database_name):
     return xml_manager.add_database(DATABASES_ROOT, database_name)
 
 def create_table(database_name, table_name, table_definitions):
-    if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
-        return (-1, f'Database {database_name} doesn`t exist')
-    output_message = xml_manager.add_table(DATABASES_ROOT, table_name, database_name)[1]
+    output_message = xml_manager.add_table(DATABASES_ROOT, table_name, database_name)
     for definition in table_definitions:
         attr_list = [definition[1]]
         if definition[2]:
@@ -74,3 +72,5 @@ def delete_from(database_name, table_name, conditions):
             return (-1, f'{attr_name} not an attribute of {table_name}')
     mongo_manager.delete_from(database_name, table_name, conditions)
     return (0, f'Requested values have been succesfully removed from {table_name}')
+def get_treeview():
+    return xml_manager.get_treeview(DATABASES_ROOT)
