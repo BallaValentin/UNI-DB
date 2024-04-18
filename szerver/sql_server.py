@@ -2,6 +2,7 @@ import sql_commands
 import sql_parser
 from socket import *
 import pickle
+from icecream import ic
 
 database_in_use = None
 
@@ -20,6 +21,10 @@ def process_message(message_from_client):
             response.append(sql_commands.drop_database(processed_message[1]))
         elif processed_message[0] == 'drop table':
             response.append(sql_commands.drop_table(database_in_use, processed_message[1]))
+        elif processed_message[0] == 'insert into':
+            response.append(sql_commands.drop_table(database_in_use, processed_message[1], processed_message[2], processed_messages[3]))
+        elif processed_message[0] == 'delete_from':
+            response.append(sql_commands.drop_table(database_in_use, processed_message[1], processed_message[2]))
         elif processed_message[0] == 'use database':
             if not database_in_use:
                 response.append((0, f'Database {database_in_use} is currently in use was switched to {processed_message[1]}', 'use database', processed_message[1]))
@@ -56,9 +61,8 @@ def main():
         elif message[0] == 'command':
             response = process_message(message[1])
         
-        print("Sending: \n\n", response)
+        ic('Sending: \n\n', response)
         dumped_message = pickle.dumps(response)
-        print('\n\n',dumped_message)
 
         connectionSocket.send(dumped_message)
         connectionSocket.close()

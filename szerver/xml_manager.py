@@ -1,5 +1,7 @@
 import xml.etree.ElementTree as ET
 import os
+import re
+from icecream import ic
 
 def xml_init(path_to_xml):
     if os.path.exists(path_to_xml):
@@ -465,12 +467,12 @@ def get_treeview(xml_file):
     database_dict = {}
     databases = root.findall("./DataBase")
     for database in databases:
-        database_name = database.get('dataBaseName')
+        database_name = database.get('displayName')
         tables_list = []
         tables = database.find("./Tables")
         if tables:
             for table in tables.findall("Table"):
-                tables_list.append(table.get('tableName'))
+                tables_list.append(table.get('displayName'))
         database_dict[database_name] = tables_list
     print(database_dict)
     return database_dict
