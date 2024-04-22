@@ -214,9 +214,3 @@ def parse_text(text_from_client):
             else:
                 handle_request(request[:-1], outputs)
     return outputs
-
-# sql = ''' 
-#           INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
-#           INSERT INTO Alkalmazottak(AID, Nev, Fizetes) VALUES (345, 'Kiss Karoly', 1500);
-#           '''
-# parse_text(sql)
