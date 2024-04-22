@@ -164,7 +164,7 @@ def parse_delete_from(request, outputs):
             if negation:
                 print(negation)
                 negation = re.sub(r'\s+$', '', negation)
-                processed_conditions.append((operators[negation], attr_name, operator, value))
+                processed_conditions.append((attr_name, operators[negation], operator, value))
             else:
                 processed_conditions.append((attr_name, operator, value))
 

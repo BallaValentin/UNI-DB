@@ -112,12 +112,25 @@ def insert_into(database_name, table_name, attr_names, value_list):
 def delete_from(database_name, table_name, conditions):
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
-    if not xml_manager.table_exists(DATABASES_ROOT, database_name, table_name)[0]:
+    if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
         return (-1, f'Table {table_name} doesn`t exist')
-    for condition in conditions:
-        attr_name = condition[-3]
-        if not xml_manager.attribute_exists(DATABASES_ROOT, database_name, table_name, attr_name):
+    for i in range (len(conditions)):
+        attr_name = conditions[i][0]
+        if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
             return (-1, f'{attr_name} not an attribute of {table_name}')
+        (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
+        if(attr_info['type'] == 'INT'):
+            tmp = list(conditions[i])
+            tmp[-1] = int(conditions[i][-1])
+            conditions[i] = tuple(tmp)
+        if(attr_info['type'] == 'FLOAT'):
+            tmp = list(conditions[i])
+            tmp[-1] = float(conditions[i][-1])
+            conditions[i] = tuple(tmp)
+        if(attr_info['primary key']):
+            tmp = list(conditions[i])
+            tmp[0] = '_id'
+            conditions[i] = tuple(tmp)
     mongo_manager.delete_from(database_name, table_name, conditions)
     return (0, f'Deletion from {table_name} performed succesfully')
 def get_treeview():

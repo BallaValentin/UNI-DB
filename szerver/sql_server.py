@@ -24,7 +24,7 @@ def process_message(message_from_client):
         elif processed_message[0] == 'insert into':
             ic(processed_message, processed_message)
             response.append(sql_commands.insert_into(database_in_use, processed_message[1], processed_message[2], processed_message[3]))
-        elif processed_message[0] == 'delete_from':
+        elif processed_message[0] == 'delete from':
             response.append(sql_commands.delete_from(database_in_use, processed_message[1], processed_message[2]))
         elif processed_message[0] == 'use database':
             if not database_in_use:
