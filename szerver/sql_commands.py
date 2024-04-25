@@ -1,5 +1,6 @@
 import xml_manager
 import mongo_manager
+from icecream import ic
 
 DATABASES_ROOT = './DataBases.xml'
 
@@ -74,3 +75,14 @@ def delete_from(database_name, table_name, conditions):
             return (-1, f'{attr_name} not an attribute of {table_name}')
     mongo_manager.delete_from(database_name, table_name, conditions)
     return (0, f'Requested values have been succesfully removed from {table_name}')
+
+def use_database(database_name, database_in_use):
+    if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
+        return (-1, f'Database {database_name} doesn`t exist')
+    database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)[2]
+    print(database_in_use, database_name)
+    if database_in_use is None:
+        return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
+    if database_in_use.upper() == database_name.upper():
+        return (0, f'Database {database_in_use} stayed the same: {database_name}', 'use database', database_display_name)
+    return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)

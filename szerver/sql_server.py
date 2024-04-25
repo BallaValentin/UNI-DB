@@ -26,13 +26,13 @@ def process_message(message_from_client):
         elif processed_message[0] == 'delete_from':
             response.append(sql_commands.drop_table(database_in_use, processed_message[1], processed_message[2]))
         elif processed_message[0] == 'use database':
-            if not database_in_use:
-                response.append((0, f'Database {database_in_use} is currently in use was switched to {processed_message[1]}', 'use database', processed_message[1]))
-                database_in_use = processed_message[1]
-            else:
-                response.append((1, f'Database {database_in_use} is currently in use', 'use database', processed_message[1]))
+            sql_response = sql_commands.use_database(processed_message[1], database_in_use)
+            if sql_response[0] == 0:
+                database_in_use = sql_response[3]
+            response.append(sql_response)
+            
         else:
-            print(processed_message[1])
+            print('Not implemented', processed_message[1])
             response.append((-2, 'The command is not implemented yet'))
     return response
 
