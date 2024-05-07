@@ -1,5 +1,8 @@
+import dateutil.parser
 import xml_manager
 import mongo_manager
+import re
+import dateutil
 from icecream import ic
 
 DATABASES_ROOT = './DataBases.xml'
@@ -34,45 +37,101 @@ def drop_table(database_name, table_name):
 
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
+
 def insert_into(database_name, table_name, attr_names, value_list):
     if len(attr_names) > len(set(attr_names)):
         return (-1, 'Error at insert into: duplicate attributes')
-    attr_values = zip(attr_names, value_list)
-    attr_values = sorted(attr_values, key=lambda x: x[0])
+    name_values = zip(attr_names, value_list)
+    name_values = sorted(name_values, key=lambda x: x[0])
 
-    for attr_value in attr_values:
-        attr_name = attr_value[0]
-        if not xml_manager.attribute_exists(DATABASES_ROOT, database_name, table_name, attr_name):
-            return (-1, f'Error at insert into:  {table_name} has no attributes named {attr_value[0]}')
+    for name_value in name_values:
+        (attr_name, attr_value) = name_value
+        if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
+            return (-1, f'Error at insert into:  {table_name} has no attributes named {attr_name}')
+        (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
+        if(attr_info['type'] == 'VARCHAR' or attr_info['type'] == 'CHAR'):
+            pattern = r'\'[^\']*\''
+            if not re.match(pattern, attr_value):
+                return (-1, f'Error at insert into: incorrect char value')         
+            length = int(attr_info['length'])
+            if(length < len(attr_value[1:(-1)])):
+                return (-1, f'Error at insert into: value too long')
+        elif(attr_info['type'] == 'INT'):
+            pattern = r'^(0|-?[1-9][0-9]*)$'
+            if not re.match(pattern, attr_value):
+                return (-1, f'Error at insert into: incorrect int value')
+        elif(attr_info['type'] == 'FLOAT'):
+            pattern = r'^(0|-?0[.][0-9]*|-?[1-9][0-9]*([.][0-9]*)?)$'
+            if not re.match(pattern, attr_value[1:(-1)]):
+                return (-1, f'Error at insert into: incorrect float value')
+        elif(attr_info['type'] == 'DATE'):
+            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            if not re.match(pattern, attr_value[1:(-1)]):
+                return (-1, f'Error at insert into: incorrect date value')
+            try:
+                if not dateutil.parser.parse(attr_value[1:(-1)]):
+                    return (-1, f'Error at insert into: incorrect date value')
+            except ValueError:
+                return (-1, f'Error at insert into: incorrect date value')
+        elif(attr_info['type'] == 'DATETIME'):
+            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}[0-9]{2}:[0-9]{2}([0-9]{2})?$'
+            if not re.match(pattern, attr_value[1:(-1)]):
+                return (-1, f'Error at insert into: incorrect datetime value')
+            try:
+                if not dateutil.parser.parse(attr_value[1:(-1)]):
+                    return (-1, f'Error at insert into: incorrect datetime value')
+            except ValueError:
+                return (-1, f'Error at insert into: incorrect datetime value')
          
     primary_key = None
     primary_key_value = None
 
-    for attr_value in attr_values:
-        attr_name = attr_value[0]
-        if xml_manager.is_primary_key(DATABASES_ROOT, database_name, table_name, attr_name):
-            primary_key = attr_name
-            primary_key_value = str(attr_value[1])
+    for name_value in name_values:
+        if xml_manager.is_primary_key(DATABASES_ROOT, name_value[0], table_name, database_name)[0]:
+            primary_key = name_value[0]
+            (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, primary_key, table_name, database_name)
+            if(attr_info['type'] == 'INT'):
+                primary_key_value = int(name_value[1])
+            if(attr_info['type'] == 'FLOAT'):
+                primary_key_value = float(name_value[1])
             break
     
-    values = ()
-    for attr_value in attr_values:
-        name, value = attr_value[0:1]
-        if name != primary_key:
-            values.append(str(value))
+    print(primary_key_value)
+    values = []
+
+    for name_value in name_values:
+        if name_value[0] != primary_key:
+            pattern = r'\'[^\']*\''
+            if re.match(pattern, name_value[1]):
+                values.append(str(name_value[1][1:(-1)]))
+            else:
+                values.append(str(name_value[1]))
 
     mongo_manager.insert_into(database_name, table_name, primary_key_value, values)
-    return (0, f'New values have beem succesfully inserted into {table_name}')
+    return (0, f'New values have been succesfully inserted into {table_name}')
 
 def delete_from(database_name, table_name, conditions):
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
-    if not xml_manager.table_exists(DATABASES_ROOT, database_name, table_name)[0]:
+    if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
         return (-1, f'Table {table_name} doesn`t exist')
-    for condition in conditions:
-        attr_name = condition[-3]
-        if not xml_manager.attribute_exists(DATABASES_ROOT, database_name, table_name, attr_name):
+    for i in range (len(conditions)):
+        attr_name = conditions[i][0]
+        if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
             return (-1, f'{attr_name} not an attribute of {table_name}')
+        (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
+        if(attr_info['type'] == 'INT'):
+            tmp = list(conditions[i])
+            tmp[-1] = int(conditions[i][-1])
+            conditions[i] = tuple(tmp)
+        if(attr_info['type'] == 'FLOAT'):
+            tmp = list(conditions[i])
+            tmp[-1] = float(conditions[i][-1])
+            conditions[i] = tuple(tmp)
+        if(attr_info['primary key']):
+            tmp = list(conditions[i])
+            tmp[0] = '_id'
+            conditions[i] = tuple(tmp)
     mongo_manager.delete_from(database_name, table_name, conditions)
     return (0, f'Requested values have been succesfully removed from {table_name}')
 
