@@ -24,6 +24,16 @@ def database_exists(xml_file, database_name):
         return (1, f'Database {database_name_upper} already exists')
 
 ################################################################################
+def get_database_display_name(xml_file, database_name):
+    root, _ = xml_init(xml_file)
+    database_element = root.find("./DataBase[@dataBaseName='{}']".format(database_name.upper()))
+    if database_element is None:
+        return (0, f'Database {database_name} doesn`t exist')
+    else:
+        display_name = database_element.get('displayName')
+        return (1, f'Database {database_name} display name is {display_name}', display_name)
+    
+################################################################################
 def table_exists(xml_file, table_name, database_name):
     table_name_upper = table_name.upper()
     database_name_upper = database_name.upper()

@@ -37,6 +37,7 @@ def drop_table(database_name, table_name):
 
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
+
 def insert_into(database_name, table_name, attr_names, value_list):
     if len(attr_names) > len(set(attr_names)):
         return (-1, 'Error at insert into: duplicate attributes')
@@ -132,6 +133,15 @@ def delete_from(database_name, table_name, conditions):
             tmp[0] = '_id'
             conditions[i] = tuple(tmp)
     mongo_manager.delete_from(database_name, table_name, conditions)
-    return (0, f'Deletion from {table_name} performed succesfully')
-def get_treeview():
-    return xml_manager.get_treeview(DATABASES_ROOT)
+    return (0, f'Requested values have been succesfully removed from {table_name}')
+
+def use_database(database_name, database_in_use):
+    if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
+        return (-1, f'Database {database_name} doesn`t exist')
+    database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)[2]
+    print(database_in_use, database_name)
+    if database_in_use is None:
+        return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
+    if database_in_use.upper() == database_name.upper():
+        return (0, f'Database {database_in_use} stayed the same: {database_name}', 'use database', database_display_name)
+    return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
