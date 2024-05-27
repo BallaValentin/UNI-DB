@@ -38,6 +38,9 @@ def drop_table(database_name, table_name):
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
 
+def get_table_attributes(table_name, database_name):
+    return xml_manager.get_table_attributes(DATABASES_ROOT, table_name, database_name)
+
 def insert_into(database_name, table_name, attr_names, value_list):
     if len(attr_names) > len(set(attr_names)):
         return (-1, 'Error at insert into: duplicate attributes')

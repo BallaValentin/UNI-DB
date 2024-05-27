@@ -7,6 +7,7 @@ from pathlib import Path
 import client as cl
 import gui_controller as gc
 import os
+from table_detailer import TableDetailer
 
 # A modul elérési útvonala
 OUTPUT_PATH = os.path.dirname(os.path.abspath(__file__))
@@ -260,10 +261,18 @@ image_12 = canvas.create_image(
 def show_input():
     canvas.itemconfig(input_window, state='normal')
     canvas.itemconfig(output_window, state='hidden')
+    canvas.itemconfig(show_table_detail_text, state='hidden')
 
 def show_output():
     canvas.itemconfig(output_window, state='normal')
     canvas.itemconfig(input_window, state='hidden')
+    canvas.itemconfig(show_table_detail_text, state='hidden')
+
+def show_table_detail():
+    canvas.itemconfig(output_window, state='hidden')
+    canvas.itemconfig(input_window, state='hidden')
+    canvas.itemconfig(show_table_detail_text, state='normal')
+
 
 button_image_7 = PhotoImage(
     file=relative_to_assets('button_7.png'))
@@ -348,10 +357,24 @@ output_info = Text(
     # height=566
 )
 
+show_table_detail_text = tk.(
+    window,
+    bd=0,
+    bg='#D9D9F9',
+    fg='#000716',
+    highlightthickness=0,
+    font='CourierNew',
+    padx=15,
+    pady=5,
+    # width=1000,
+    # height=566
+)
+
 input_window = canvas.create_window(745.0, 400.0, window=input_code, width=1000, height=566)
 output_window= canvas.create_window(745.0, 400.0, window=output_info, width=1000, height=566)
+show_table_window = canvas.create_window()(745.0, 400.0, window=show_table_detail_text, width=1000, height=566)
 
-canvas.itemconfig(output_window, state='hidden')
+show_input()
 
 tree_view = ttk.Treeview()
 
@@ -361,6 +384,25 @@ tree_view_window = canvas.create_window(
     width=205,
     height=538
 )
+
+def show_details_table(event):
+    curItem = tree_view.focus()
+    selectedItem = tree_view.item(curItem)
+    # print(selectedItem)
+    if str(selectedItem['image'][0]) == str(icons['table']):
+        print('it is a table')
+        print('Getting: ', selectedItem['text'])
+        table_attributes = cl.get_table_attributes(selectedItem['text'])
+        if table_attributes[0] != 0:
+            print(table_attributes[1])
+            table_detailer = TableDetailer(table_attributes[1])
+            return
+        
+        
+    if str(selectedItem['image'][0]) == str(icons['database']):
+        print('it is a database')
+
+tree_view.bind('<ButtonRelease-1>', show_details_table)
 
 button_image_6 = PhotoImage(
     file=relative_to_assets('button_6.png'))

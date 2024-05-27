@@ -22,7 +22,7 @@ def update_tree_view(tree_view, tree, icons):
                 tk.END,
                 text=table,
                 values=('850 bytes', '18:30'),
-                image = icons['table']
+                image = icons['table'],
                 # image = tk.PhotoImage(file='table_icon.png')
             )
 
