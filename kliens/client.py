@@ -38,11 +38,7 @@ def get_tree_view():
     return get_info('tree view')
 
 def get_table_attributes(table_name):
-    info = get_info(('table details', table_name))
-    if info[0] == 0:
-        return info[1]
-    else:
-        print(info[1])
+    return get_info(('table details', table_name))
 
 def update_tree_view(tree_view, icons):
     gc.update_tree_view(tree_view, get_tree_view(), icons)

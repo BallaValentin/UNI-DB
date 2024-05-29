@@ -48,7 +48,7 @@ def handle_get_request(message):
         if database_in_use:
             return (0, sql_commands.get_table_attributes(message[1], database_in_use))
         else:
-            return (-1, 'No database is selected')
+            return (-1, f'No database is selected in getting the attributes of the table {message[1]}')
                 
 
 def main():

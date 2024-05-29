@@ -14,14 +14,12 @@ class TableDetailer:
         self.tree.heading('type', text='Type')
         self.tree.heading('value', text='Value')
         
-        # Példa adatok
         example_data = {
             'MARKAID': 1,
             'NEV': 'Toyota',
             'ALAPITASIDATUM': '1937-08-28'
         }
 
-        # Táblázat feltöltése
         for item in table_details:
             value = example_data.get(item, 'N/A')  # Példa adat lekérése
             t = type(value).__name__
@@ -31,8 +29,6 @@ class TableDetailer:
         
         self.window.mainloop()
 
-# # Példa table_details
 # table_details = ['MARKAID', 'NEV', 'ALAPITASIDATUM']
 
-# # Osztály példányosítása és megjelenítése
 # table_detailer = TableDetailer(table_details)

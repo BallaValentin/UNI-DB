@@ -261,17 +261,17 @@ image_12 = canvas.create_image(
 def show_input():
     canvas.itemconfig(input_window, state='normal')
     canvas.itemconfig(output_window, state='hidden')
-    canvas.itemconfig(show_table_detail_text, state='hidden')
+    canvas.itemconfig(show_table_detail_window, state='hidden')
 
 def show_output():
     canvas.itemconfig(output_window, state='normal')
     canvas.itemconfig(input_window, state='hidden')
-    canvas.itemconfig(show_table_detail_text, state='hidden')
+    canvas.itemconfig(show_table_detail_window, state='hidden')
 
 def show_table_detail():
     canvas.itemconfig(output_window, state='hidden')
     canvas.itemconfig(input_window, state='hidden')
-    canvas.itemconfig(show_table_detail_text, state='normal')
+    canvas.itemconfig(show_table_detail_window, state='normal')
 
 
 button_image_7 = PhotoImage(
@@ -357,22 +357,11 @@ output_info = Text(
     # height=566
 )
 
-show_table_detail_text = tk.(
-    window,
-    bd=0,
-    bg='#D9D9F9',
-    fg='#000716',
-    highlightthickness=0,
-    font='CourierNew',
-    padx=15,
-    pady=5,
-    # width=1000,
-    # height=566
-)
+show_table_detail_tree = ttk.Treeview()
 
 input_window = canvas.create_window(745.0, 400.0, window=input_code, width=1000, height=566)
 output_window= canvas.create_window(745.0, 400.0, window=output_info, width=1000, height=566)
-show_table_window = canvas.create_window()(745.0, 400.0, window=show_table_detail_text, width=1000, height=566)
+show_table_detail_window = canvas.create_window(745.0, 400.0, window=show_table_detail_tree, width=1000, height=566)
 
 show_input()
 
@@ -385,24 +374,18 @@ tree_view_window = canvas.create_window(
     height=538
 )
 
-def show_details_table(event):
-    curItem = tree_view.focus()
-    selectedItem = tree_view.item(curItem)
-    # print(selectedItem)
-    if str(selectedItem['image'][0]) == str(icons['table']):
-        print('it is a table')
-        print('Getting: ', selectedItem['text'])
-        table_attributes = cl.get_table_attributes(selectedItem['text'])
-        if table_attributes[0] != 0:
-            print(table_attributes[1])
-            table_detailer = TableDetailer(table_attributes[1])
-            return
-        
-        
-    if str(selectedItem['image'][0]) == str(icons['database']):
-        print('it is a database')
+def show_content_table(event):
+    print('Implementing')
 
-tree_view.bind('<ButtonRelease-1>', show_details_table)
+def show_details_table(event):
+    result = gc.show_details_table(event, show_table_detail_tree, tree_view, icons, output_info)
+    if result:
+        show_table_detail()
+
+# tree_view.bind('<ButtonRelease-1>', show_details_table)
+tree_view.bind('<Double-1>', show_content_table)
+tree_view.bind('<Double-3>', show_details_table)
+
 
 button_image_6 = PhotoImage(
     file=relative_to_assets('button_6.png'))
