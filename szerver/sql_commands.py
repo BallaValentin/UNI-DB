@@ -41,14 +41,17 @@ def get_treeview():
 def insert_into(database_name, table_name, attr_names, value_list):
     if len(attr_names) > len(set(attr_names)):
         return (-1, 'Error at insert into: duplicate attributes')
-    name_values = zip(attr_names, value_list)
-    name_values = sorted(name_values, key=lambda x: x[0])
+    attributes = zip(attr_names, value_list)
+    attributes = sorted(attributes, key=lambda x: x[0])
+    attr_names, attr_values = zip(*attributes)
+    attr_names, attr_values = list(attr_names), list(attr_values)
+    attribute_info = {}
 
-    for name_value in name_values:
-        (attr_name, attr_value) = name_value
+    for attr_name, attr_value in zip(attr_names, attr_values):
         if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
             return (-1, f'Error at insert into:  {table_name} has no attributes named {attr_name}')
         (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
+        attribute_info[attr_name] = attr_info
         if(attr_info['type'] == 'VARCHAR' or attr_info['type'] == 'CHAR'):
             pattern = r'\'[^\']*\''
             if not re.match(pattern, attr_value):
@@ -82,32 +85,56 @@ def insert_into(database_name, table_name, attr_names, value_list):
                     return (-1, f'Error at insert into: incorrect datetime value')
             except ValueError:
                 return (-1, f'Error at insert into: incorrect datetime value')
+            
+    for attr_name, attr_value in zip(attr_names, attr_values):
+        if attribute_info[attr_name]['unique']:
+            pattern = r'\'[^\']*\''
+            if re.match(pattern, attr_value):
+                value = str(attr_value[1:(-1)])
+            else:
+                value = str(attr_value)
+            print(f'Gabi: {mongo_manager.unique_value_exists(database_name, table_name, attr_name, value)}')
+            if mongo_manager.unique_value_exists(database_name, table_name, attr_name, value):
+                return (1, f'Failed to insert: {attr_name} must be unique')
          
-    primary_key = None
     primary_key_value = None
 
-    for name_value in name_values:
-        if xml_manager.is_primary_key(DATABASES_ROOT, name_value[0], table_name, database_name)[0]:
-            primary_key = name_value[0]
-            (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, primary_key, table_name, database_name)
-            if(attr_info['type'] == 'INT'):
-                primary_key_value = int(name_value[1])
-            if(attr_info['type'] == 'FLOAT'):
-                primary_key_value = float(name_value[1])
+    for attr_name, attr_value in zip(attr_names, attr_values):
+        if attribute_info[attr_name]['primary key']:
+            if(attribute_info[attr_name]['type'] == 'INT'):
+                primary_key_value = int(attr_value)
+            if(attribute_info[attr_name]['type'] == 'FLOAT'):
+                primary_key_value = float(attr_value)
             break
     
-    print(primary_key_value)
     values = []
 
-    for name_value in name_values:
-        if name_value[0] != primary_key:
+    for attr_name, attr_value in zip(attr_names, attr_values):
+        if not attribute_info[attr_name]['primary key']:
             pattern = r'\'[^\']*\''
-            if re.match(pattern, name_value[1]):
-                values.append(str(name_value[1][1:(-1)]))
+            if re.match(pattern, attr_value):
+                values.append(str(attr_value[1:(-1)]))
             else:
-                values.append(str(name_value[1]))
+                values.append(str(attr_value))
 
     mongo_manager.insert_into(database_name, table_name, primary_key_value, values)
+
+    for attr_name, attr_value in zip(attr_names, attr_values):
+        if attribute_info[attr_name]['unique']:
+            pattern = r'\'[^\']*\''
+            if re.match(pattern, attr_value):
+                value = str(attr_value[1:(-1)])
+            else:
+                value = str(attr_value)
+            mongo_manager.add_unique_index(database_name, table_name, primary_key_value, attr_name, value)
+        # elif attribute_info[attr_name]['foreign key']:
+        #     pattern = r'\'[^\']*\''
+        #     if re.match(pattern, attr_value):
+        #         value = str(attr_value[1:(-1)])
+        #     else:
+        #         value = str(attr_value)
+        #     mongo_manager.add_non_unique_index(database_name, table_name, primary_key_value, attr_name, value)
+
     return (0, f'New values have been succesfully inserted into {table_name}')
 
 def delete_from(database_name, table_name, conditions):
@@ -145,3 +172,9 @@ def use_database(database_name, database_in_use):
     if database_in_use.upper() == database_name.upper():
         return (0, f'Database {database_in_use} stayed the same: {database_name}', 'use database', database_display_name)
     return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
+
+def select_from(database_name, table_name, conditions):
+    if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
+        return (-1, f'Database {database_name} doesn`t exist')
+    if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
+        return (-1, f'Table {table_name} doesn`t exist')
