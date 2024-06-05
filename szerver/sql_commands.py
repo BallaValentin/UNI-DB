@@ -52,6 +52,10 @@ def get_table_attributes(table_name, database_name):
     return table_attributes_detailed
 
 def insert_into(database_name, table_name, attr_names, value_list):
+    if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
+        return (-1, f'Database {database_name} doesn`t exist')
+    if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
+        return (-1, f'Table {table_name} doesn`t exist')
     if len(attr_names) > len(set(attr_names)):
         return (-1, 'Error at insert into: duplicate attributes')
     attributes = zip(attr_names, value_list)
@@ -78,7 +82,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
                 return (-1, f'Error at insert into: incorrect int value')
         elif(attr_info['type'] == 'FLOAT'):
             pattern = r'^(0|-?0[.][0-9]*|-?[1-9][0-9]*([.][0-9]*)?)$'
-            if not re.match(pattern, attr_value[1:(-1)]):
+            if not re.match(pattern, attr_value):
                 return (-1, f'Error at insert into: incorrect float value')
         elif(attr_info['type'] == 'DATE'):
             pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
@@ -98,6 +102,8 @@ def insert_into(database_name, table_name, attr_names, value_list):
                     return (-1, f'Error at insert into: incorrect datetime value')
             except ValueError:
                 return (-1, f'Error at insert into: incorrect datetime value')
+            
+    print(f'IN sql.commands: insert_into: attribute_info: {attribute_info}')
             
     for attr_name, attr_value in zip(attr_names, attr_values):
         if attribute_info[attr_name]['unique']:
@@ -140,13 +146,15 @@ def insert_into(database_name, table_name, attr_names, value_list):
             else:
                 value = str(attr_value)
             mongo_manager.add_unique_index(database_name, table_name, primary_key_value, attr_name, value)
-        # elif attribute_info[attr_name]['foreign key']:
-        #     pattern = r'\'[^\']*\''
-        #     if re.match(pattern, attr_value):
-        #         value = str(attr_value[1:(-1)])
-        #     else:
-        #         value = str(attr_value)
-        #     mongo_manager.add_non_unique_index(database_name, table_name, primary_key_value, attr_name, value)
+        elif attribute_info[attr_name]['foreign key']:
+            pattern = r'\'[^\']*\''
+            if re.match(pattern, attr_value):
+                value = str(attr_value[1:(-1)])
+            else:
+                value = str(attr_value)
+            ref_table = attribute_info[attr_name]['ref table']
+            ref_attr = attribute_info[attr_name]['ref attribute']
+            mongo_manager.add_non_unique_index(database_name, table_name, primary_key_value, attr_name, ref_table, ref_attr, value)
 
     return (0, f'New values have been succesfully inserted into {table_name}')
 
@@ -155,6 +163,7 @@ def delete_from(database_name, table_name, conditions):
         return (-1, f'Database {database_name} doesn`t exist')
     if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
         return (-1, f'Table {table_name} doesn`t exist')
+    primary_key_name = None
     for i in range (len(conditions)):
         attr_name = conditions[i][0]
         if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
@@ -169,16 +178,24 @@ def delete_from(database_name, table_name, conditions):
             tmp[-1] = float(conditions[i][-1])
             conditions[i] = tuple(tmp)
         if(attr_info['primary key']):
+            primary_key_name = attr_name
             tmp = list(conditions[i])
             tmp[0] = '_id'
             conditions[i] = tuple(tmp)
-    mongo_manager.delete_from(database_name, table_name, conditions)
-    return (0, f'Requested values have been succesfully removed from {table_name}')
+    
+    if primary_key_name:
+        if mongo_manager.delete_from(database_name, table_name, primary_key_name, conditions):
+            return (0, f'Requested values have been succesfully removed from {table_name}')
+        else:
+           print('CANNOT BE DELETED')
+           return (-1, f'Requested values could not be removed from {table_name}, because it`s still referenced by other tables') 
 
 def use_database(database_name, database_in_use):
+    print(f'USE DATABASE {database_name}')
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
     database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)[2]
+    print(f'DATABASE DISPLAY NAME {database_display_name}')
     print(database_in_use, database_name)
     if database_in_use is None:
         return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
