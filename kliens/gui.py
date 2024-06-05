@@ -260,10 +260,18 @@ image_12 = canvas.create_image(
 def show_input():
     canvas.itemconfig(input_window, state='normal')
     canvas.itemconfig(output_window, state='hidden')
+    canvas.itemconfig(show_table_detail_window, state='hidden')
 
 def show_output():
     canvas.itemconfig(output_window, state='normal')
     canvas.itemconfig(input_window, state='hidden')
+    canvas.itemconfig(show_table_detail_window, state='hidden')
+
+def show_table_detail():
+    canvas.itemconfig(output_window, state='hidden')
+    canvas.itemconfig(input_window, state='hidden')
+    canvas.itemconfig(show_table_detail_window, state='normal')
+
 
 button_image_7 = PhotoImage(
     file=relative_to_assets('button_7.png'))
@@ -348,10 +356,13 @@ output_info = Text(
     # height=566
 )
 
+show_table_detail_tree = ttk.Treeview()
+
 input_window = canvas.create_window(745.0, 400.0, window=input_code, width=1000, height=566)
 output_window= canvas.create_window(745.0, 400.0, window=output_info, width=1000, height=566)
+show_table_detail_window = canvas.create_window(745.0, 400.0, window=show_table_detail_tree, width=1000, height=566)
 
-canvas.itemconfig(output_window, state='hidden')
+show_input()
 
 tree_view = ttk.Treeview()
 
@@ -361,6 +372,19 @@ tree_view_window = canvas.create_window(
     width=205,
     height=538
 )
+
+def show_content_table(event):
+    print('Implementing')
+
+def show_details_table(event):
+    result = gc.show_details_table(event, show_table_detail_tree, tree_view, icons, output_info)
+    if result:
+        show_table_detail()
+
+# tree_view.bind('<ButtonRelease-1>', show_details_table)
+tree_view.bind('<Double-1>', show_content_table)
+tree_view.bind('<Double-3>', show_details_table)
+
 
 button_image_6 = PhotoImage(
     file=relative_to_assets('button_6.png'))

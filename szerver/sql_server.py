@@ -8,7 +8,9 @@ database_in_use = None
 
 def process_message(message_from_client):
     global database_in_use
+    processed_message = 0
     processed_messages = sql_parser.parse_text(message_from_client)
+    ic(processed_message)
     response = []
     for processed_message in processed_messages:
         if processed_message[0] == 'create database':
@@ -42,6 +44,11 @@ def handle_get_request(message):
         return database_in_use
     elif message == 'tree view':
         return sql_commands.get_treeview()
+    elif len(message) > 1 and message[0] == 'table details':
+        if database_in_use:
+            return (0, sql_commands.get_table_attributes(message[1], database_in_use))
+        else:
+            return (-1, f'No database is selected in getting the attributes of the table {message[1]}')
                 
 
 def main():

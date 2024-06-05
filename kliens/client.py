@@ -37,6 +37,9 @@ def get_current_database():
 def get_tree_view():
     return get_info('tree view')
 
+def get_table_attributes(table_name):
+    return get_info(('table details', table_name))
+
 def update_tree_view(tree_view, icons):
     gc.update_tree_view(tree_view, get_tree_view(), icons)
 
@@ -59,6 +62,9 @@ def process_response(responses, output, label_current_database):
             gc.concat_output(output, response[1])
         elif(response[0] == 1):
             print('Okay')
+            gc.concat_output(output, response[1])
+        elif len(response) < 2:
+            print('Got no parsing')
             gc.concat_output(output, response[1])
         elif response[2] == 'create database':
             gc.concat_output(output, response[1])

@@ -1,5 +1,7 @@
 from tkinter import Text, messagebox, filedialog
 import tkinter as tk
+import client as cl
+from icecream import ic
 
 def update_current_database(label, new_database_name):
     label.config(text = new_database_name)
@@ -22,7 +24,7 @@ def update_tree_view(tree_view, tree, icons):
                 tk.END,
                 text=table,
                 values=('850 bytes', '18:30'),
-                image = icons['table']
+                image = icons['table'],
                 # image = tk.PhotoImage(file='table_icon.png')
             )
 
@@ -62,3 +64,53 @@ def load_query(input_code, output):
             input_code.insert('1.0', text_content)
         except Exception as e:
             concat_output(output, f'An error occured during loading query: {str(e)}')
+
+def show_details_table(event, show_table_detail_tree, tree_view, icons, output_info):
+    curItem = tree_view.focus()
+    selectedItem = tree_view.item(curItem)
+    
+    if str(selectedItem['image'][0]) == str(icons['table']):
+        print('It is a table')
+        print('Getting:', selectedItem['text'])
+        table_attributes = cl.get_table_attributes(selectedItem['text'])
+        
+        if table_attributes[0]:
+            concat_output(output_info, table_attributes[1])
+            return
+        
+        table_attributes = table_attributes[1]
+        
+        if len(table_attributes):
+            ic(table_attributes)
+            
+            show_table_detail_tree.delete(*show_table_detail_tree.get_children())
+            
+            table_attr_names = list(table_attributes[0][1][1].keys())
+            show_table_detail_tree['columns'] = table_attr_names
+            
+            show_table_detail_tree.column('#0', width=150)
+            show_table_detail_tree.heading('#0', text=f'{selectedItem['text']} table details')
+            
+            for att in table_attr_names:
+                print(att)
+                show_table_detail_tree.column(att, width=150)
+                show_table_detail_tree.heading(att, text=att)
+                print('OK\n')
+
+            for attr_name, (status, attr_info) in table_attributes:
+                if status:
+                    concat_output(output_info, attr_info)
+                else:
+                    values = [attr_info[key] for key in table_attr_names]
+                    show_table_detail_tree.insert('', 'end', text=attr_name, values=values)
+                    
+            return 1
+        else:
+            print('Error in detailing the table')
+            return 0
+
+
+        
+        
+    if str(selectedItem['image'][0]) == str(icons['database']):
+        print('it is a database')

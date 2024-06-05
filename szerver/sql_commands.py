@@ -38,6 +38,19 @@ def drop_table(database_name, table_name):
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
 
+def get_table_attributes(table_name, database_name):
+    table_attributes = xml_manager.get_table_attributes(DATABASES_ROOT, table_name, database_name)
+    ic('Detailing: ',table_attributes)
+    if table_attributes[0]:
+        return table_attributes
+    table_attributes_detailed = []
+    for attr_name in table_attributes[1]:
+        ic('curr: ', attr_name)
+        attr_info = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
+        table_attributes_detailed.append((attr_name, attr_info))
+        ic('current:', table_attributes_detailed)
+    return table_attributes_detailed
+
 def insert_into(database_name, table_name, attr_names, value_list):
     if len(attr_names) > len(set(attr_names)):
         return (-1, 'Error at insert into: duplicate attributes')

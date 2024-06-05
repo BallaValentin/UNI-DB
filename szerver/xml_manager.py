@@ -94,7 +94,6 @@ def get_attr_info(xml_file, attr_name, table_name, database_name):
         return (-1, f'{attr_name_upper} is not an attribute of {table_name_upper}')
     table_attr = root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/Structure/Attribute[@attributeName='{}']"
                            .format(database_name_upper, table_name_upper, attr_name_upper))
-    ic(table_attr)
     attr_type = table_attr.get('type')
     attr_length = table_attr.get('length')
     attr_null = True if table_attr.get('isnull') == '1' else False
