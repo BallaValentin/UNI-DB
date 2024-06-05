@@ -7,7 +7,6 @@ from pathlib import Path
 import client as cl
 import gui_controller as gc
 import os
-from table_detailer import TableDetailer
 
 # A modul elérési útvonala
 OUTPUT_PATH = os.path.dirname(os.path.abspath(__file__))
