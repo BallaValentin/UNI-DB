@@ -16,9 +16,28 @@ def delete_from(database_name, table_name, conditions):
     db = client[database_name]
     collection = db[table_name]
     filter = {}
+    print(conditions)
     for condition in conditions:
+        if condition[0] not in filter:
+            filter[condition[0]] = {}
         if len(condition) == 4:
-            filter[condition[0]] = {condition[1]: {condition[2] : condition[3]}}
+            if(condition[1]) not in filter[condition[0]]:
+                filter[condition[0]][condition[1]] = {}
+            filter[condition[0]][condition[1]][condition[2]] = condition[3]
         else:
-            filter[condition[0]] = {condition[1]: condition[2]}
+            filter[condition[0]][condition[1]] = condition[2]
+    print(filter)
     result = collection.delete_many(filter)
+
+def add_unique_index(database_name, table_name, primary_key_value, attr_name, value):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    db = client[database_name]
+    collection = db[f'{table_name}_{attr_name}_unique']
+    document = { '_id': value, 'key': primary_key_value}
+    collection.insert_one(document)
+
+def unique_value_exists(database_name, table_name, attr_name, value):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    db = client[database_name]
+    collection = db[f'{table_name}_{attr_name}_unique']
+    return list(collection.find({}, {'_id' : value}))
