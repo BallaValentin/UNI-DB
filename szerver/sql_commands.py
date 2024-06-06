@@ -65,6 +65,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
     attr_names, attr_values = zip(*attributes)
     attr_names, attr_values = list(attr_names), list(attr_values)
     attribute_info = {}
+    _, index_file_names, index_files = xml_manager.get_index_files(DATABASES_ROOT, table_name, database_name)
 
     for attr_name, attr_value in zip(attr_names, attr_values):
         if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name)[0]:
@@ -96,7 +97,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
             except ValueError:
                 return (-1, f'Error at insert into: incorrect date value')
         elif(attr_info['type'] == 'DATETIME'):
-            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}[0-9]{2}:[0-9]{2}([0-9]{2})?$'
+            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}\s+[0-9]{2}:[0-9]{2}(:[0-9]{2})?$'
             if not re.match(pattern, attr_value[1:(-1)]):
                 return (-1, f'Error at insert into: incorrect datetime value')
             try:
@@ -135,34 +136,19 @@ def insert_into(database_name, table_name, attr_names, value_list):
             break
     
     values = []
+    names = []
 
     for attr_name, attr_value in zip(attr_names, attr_values):
         if not attribute_info[attr_name]['primary key']:
             pattern = r'\'[^\']*\''
             if re.match(pattern, attr_value):
                 values.append(str(attr_value[1:(-1)]))
+                names.append(attr_name)
             else:
                 values.append(str(attr_value))
+                names.append(attr_name)
 
-    mongo_manager.insert_into(database_name, table_name, primary_key_value, values)
-
-    for attr_name, attr_value in zip(attr_names, attr_values):
-        if attribute_info[attr_name]['unique']:
-            pattern = r'\'[^\']*\''
-            if re.match(pattern, attr_value):
-                value = str(attr_value[1:(-1)])
-            else:
-                value = str(attr_value)
-            mongo_manager.add_unique_index(database_name, table_name, primary_key_value, attr_name, value)
-        elif attribute_info[attr_name]['foreign key']:
-            pattern = r'\'[^\']*\''
-            if re.match(pattern, attr_value):
-                value = str(attr_value[1:(-1)])
-            else:
-                value = str(attr_value)
-            ref_table = attribute_info[attr_name]['ref table']
-            ref_attr = attribute_info[attr_name]['ref attribute']
-            mongo_manager.add_non_unique_index(database_name, table_name, primary_key_value, attr_name, ref_table, ref_attr, value)
+    mongo_manager.insert_into(database_name, table_name, primary_key_value, names, values, attribute_info, index_file_names, index_files)
 
     return (0, f'New values have been succesfully inserted into {table_name}')
 
@@ -171,12 +157,17 @@ def delete_from(database_name, table_name, conditions):
         return (-1, f'Database {database_name} doesn`t exist')
     if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
         return (-1, f'Table {table_name} doesn`t exist')
+    _, index_file_names, index_files = xml_manager.get_index_files(DATABASES_ROOT, table_name, database_name)
     primary_key_name = None
+    attr_names = []
+    attribute_info = {}
     for i in range (len(conditions)):
         attr_name = conditions[i][0]
         if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
             return (-1, f'{attr_name} not an attribute of {table_name}')
         (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
+        attribute_info[attr_name] = attr_info
+        attr_names.append(attr_name)
         if(attr_info['type'] == 'INT'):
             tmp = list(conditions[i])
             tmp[-1] = int(conditions[i][-1])
@@ -190,9 +181,9 @@ def delete_from(database_name, table_name, conditions):
             tmp = list(conditions[i])
             tmp[0] = '_id'
             conditions[i] = tuple(tmp)
-    
+    attr_names = sorted(attr_names)
     if primary_key_name:
-        if mongo_manager.delete_from(database_name, table_name, primary_key_name, conditions):
+        if mongo_manager.delete_from(database_name, table_name, primary_key_name, conditions, attr_names, attribute_info, index_file_names, index_files):
             return (0, f'Requested values have been succesfully removed from {table_name}')
         else:
            return (-1, f'Requested values could not be removed from {table_name}, because it`s still referenced by other tables') 

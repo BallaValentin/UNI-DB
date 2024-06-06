@@ -117,12 +117,14 @@ def parse_insert_into(request, outputs):
     else:
         table_name = match.group(1)
         attributes = re.split(r'\s*,\s*', match.group(2), flags=re.IGNORECASE)
+        print(f'ATTRIBUTES: {attributes}')
         for attribute in attributes:
             if not re.match(r'[A-Za-z]\w*', attribute, flags=re.IGNORECASE):
                 output = [-7, 'Error at insert into: invalid pattern']
                 outputs.append(output)
                 return
         values = re.split(r'\s*,\s*', match.group(3), flags=re.IGNORECASE)
+        print(f'VALUES: {values}')
         if len(attributes) != len(values):
             output = [-7, 'Error at insert into: invalid pattern']
             outputs.append(output)
@@ -223,7 +225,7 @@ def parse_select_from(request, outputs):
     if where_clause:
         conditions = re.split(r'\s+AND\s+', where_clause, flags=re.IGNORECASE)
         for condition in conditions:
-            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(<>|>=|<=|!=|=|<|>)\s*(.+)\s*$'
+            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(=|!=|<>|<|>|<=|>=)\s*(.+)\s*$'
             match = re.match(pattern, condition.strip(), flags=re.IGNORECASE)
             if not match:
                 output = [-8, f'Error at select: invalid condition pattern "{condition}"']

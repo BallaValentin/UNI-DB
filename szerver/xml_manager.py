@@ -465,6 +465,34 @@ def add_index(xml_file, index_name, database_name, ref_table_name, ref_attr):
     return (0, f'Index {index_name_upper} has been succesfully added', 'create index')
 
 ################################################################################
+def get_index_files(xml_file, table_name, database_name):
+    database_name_upper = database_name.upper()
+    table_name_upper = table_name.upper()
+    root, tree = xml_init(xml_file)
+    if database_exists(xml_file, database_name_upper)[0] == 0:
+        return(-1, f'Database {database_name_upper} doesn`t exists')
+    elif table_exists(xml_file, table_name_upper, database_name_upper)[0] == 0:
+        return(-1, f'Table {table_name_upper} doesn`t exists')
+    
+    index_files = {}
+    index_file_names = []
+    for index_file in root.findall(("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/IndexFiles/IndexFile")
+                                   .format(database_name_upper, table_name_upper)):
+        index_name = index_file.get('indexName')
+        attributes = []
+        for index_attr in root.findall(("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/IndexFiles/IndexFile[@indexName='{}']/IndexAttributes/IAttribute")
+                                   .format(database_name_upper, table_name_upper, index_name)):
+            if not is_primary_key(xml_file, index_attr.text, table_name_upper, database_name_upper)[0]:
+                attributes.append(index_attr.text)
+        if attributes:
+            index_file_names.append(index_name)
+            index_files[index_name] = {
+                'attributes': attributes
+            }
+    return (1, index_file_names, index_files)
+    
+
+################################################################################
 def remove_database(xml_file, database_name):
     database_name_upper = database_name.upper()
     root, tree = xml_init(xml_file)
@@ -517,4 +545,3 @@ def get_treeview(xml_file):
         database_dict[database_name] = tables_list
     print(database_dict)
     return database_dict
-    
