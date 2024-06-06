@@ -13,8 +13,13 @@ def connect_to_server():
 def send_and_close_connection(clientSocket, message):
     ic('From Client: ', message)
     clientSocket.send(pickle.dumps(message))
-    response = clientSocket.recv(1024)
-    loaded_responses = pickle.loads(response)
+    data = b""
+    while True:
+        chunk = clientSocket.recv(4096)
+        if not chunk:
+            break
+        data += chunk
+    loaded_responses = pickle.loads(data)
     ic('From Server: ', loaded_responses)
     clientSocket.close()
     return loaded_responses
