@@ -117,14 +117,14 @@ def parse_insert_into(request, outputs):
     else:
         table_name = match.group(1)
         attributes = re.split(r'\s*,\s*', match.group(2), flags=re.IGNORECASE)
-        print(f'ATTRIBUTES: {attributes}')
+        # print(f'ATTRIBUTES: {attributes}')
         for attribute in attributes:
             if not re.match(r'[A-Za-z]\w*', attribute, flags=re.IGNORECASE):
                 output = [-7, 'Error at insert into: invalid pattern']
                 outputs.append(output)
                 return
         values = re.split(r'\s*,\s*', match.group(3), flags=re.IGNORECASE)
-        print(f'VALUES: {values}')
+        # print(f'VALUES: {values}')
         if len(attributes) != len(values):
             output = [-7, 'Error at insert into: invalid pattern']
             outputs.append(output)
@@ -164,7 +164,7 @@ def parse_delete_from(request, outputs):
             operator = operators[match.group(3)]
             value = match.group(4)
             if negation:
-                print(negation)
+                # print(negation)
                 negation = re.sub(r'\s+$', '', negation)
                 processed_conditions.append((attr_name, operators[negation], operator, value))
             else:

@@ -11,7 +11,8 @@ def connect_to_server():
     return clientSocket
 
 def send_and_close_connection(clientSocket, message):
-    ic('From Client: ', message)
+    # ic('From Client: sending', message)
+    # ic('From Client: sending')
     clientSocket.send(pickle.dumps(message))
     clientSocket.close()
     clientSocket = connect_to_server()
@@ -22,7 +23,8 @@ def send_and_close_connection(clientSocket, message):
             break
         data += chunk
     loaded_responses = pickle.loads(data)
-    ic('From Server: ', loaded_responses)
+    # ic('From Server: ', loaded_responses)
+    # ic('From Server: receiving')
     clientSocket.close()
     return loaded_responses
 
@@ -62,25 +64,23 @@ def refresh_current_database_and_tree_view(label, tree_view, icons):
     update_tree_view(tree_view, icons)
 
 def process_response(responses, output, label_current_database, show_select_from_tree, show_select_from):
-    print('\nPROCESSING RESPONSE\n')
     for response in responses:
-        # print(response)
         if(response[0] == -2):
-            print('WRONG COMMAND')
+            # print('WRONG COMMAND')
             gc.concat_output(output, response[1])
         elif(response[0] == -1):
-            print('ERROR')
+            # print('ERROR')
             gc.concat_output(output, response[1])
         elif(response[0] == 1 or response[0] == 0):
-            print('Okay')
+            # print('Okay')
             gc.concat_output(output, response[1])
         elif(response[0] == 200):
-            print('Got select from')
+            # print('Got select from')
             result = gc.show_select_result(response[1], show_select_from_tree, output)
             if result:
                 show_select_from()
         elif len(response) > 2:
-            print('Got no parsing')
+            # print('Got no parsing')
             gc.concat_output(output, response[1])
         elif response[2] == 'create database':
             gc.concat_output(output, response[1])
@@ -96,5 +96,5 @@ def process_response(responses, output, label_current_database, show_select_from
             gc.concat_output(output, response[1])
             gc.update_current_database(label_current_database, response[3])
         else:
-            print('Got no parsing')
+            # print('Got no parsing')
             gc.concat_output(output, response[1])

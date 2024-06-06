@@ -8,7 +8,6 @@ def update_current_database(label, new_database_name):
 
 def update_tree_view(tree_view, tree, icons):
     tree_view.delete(*tree_view.get_children())
-    # print(icons)
     for database, tables in tree.items():
         node_database = tree_view.insert(
             "",
@@ -70,8 +69,6 @@ def show_details_table(show_table_detail_tree, tree_view, icons, output_info):
     selectedItem = tree_view.item(curItem)
     
     if str(selectedItem['image'][0]) == str(icons['table']):
-        print('It is a table')
-        print('Getting:', selectedItem['text'])
         table_attributes = cl.get_table_attributes(selectedItem['text'])
         
         if table_attributes[0]:
@@ -81,7 +78,6 @@ def show_details_table(show_table_detail_tree, tree_view, icons, output_info):
         table_attributes = table_attributes[1]
         
         if len(table_attributes):
-            ic(table_attributes)
             
             show_table_detail_tree.delete(*show_table_detail_tree.get_children())
             
@@ -95,7 +91,6 @@ def show_details_table(show_table_detail_tree, tree_view, icons, output_info):
                 show_table_detail_tree.column(att, width=0)
                 show_table_detail_tree.heading(att, text=att)
 
-            ic(len(table_attr_names))
             for attr_name, (status, attr_info) in table_attributes:
                 if status:
                     concat_output(output_info, attr_info)
@@ -117,20 +112,15 @@ def show_select_result_from_tree_view_click(show_select_from_tree, tree_view, ic
     
     if not ( str(selectedItem['image'][0]) == str(icons['table']) ):
         return 0
-    print('It is a table')
-    print('Getting:', selectedItem['text'])
     select_result = cl.get_select_from(selectedItem['text'])
     select_result = select_result[0]
     if select_result[0] != 200:
         concat_output(output_info, "No results to display.")
         return 0
     select_result = select_result[1]
-    ic(select_result)
     
     table_info = select_result[0]
-    ic(table_info)
     table_name = list(table_info.keys())[0]
-    ic(table_name)
 
     primary_key = ''
 
@@ -139,15 +129,12 @@ def show_select_result_from_tree_view_click(show_select_from_tree, tree_view, ic
             primary_key = attr_name
             table_info[table_name][attr_name] = attr_name
             break
-    ic(table_info)
 
     data_rows = select_result[1]
-    ic(data_rows)
 
     show_select_from_tree.delete(*show_select_from_tree.get_children())
 
     column_names = list(table_info[table_name].values())
-    ic(column_names)
     show_select_from_tree['columns'] = column_names
 
     show_select_from_tree.column('#0', width=0)
@@ -164,17 +151,12 @@ def show_select_result_from_tree_view_click(show_select_from_tree, tree_view, ic
     return 1
 
 def show_select_result_from_select_from_query(show_select_from_tree, select_result, output_info):
-    # select_result = select_result[0]
-    ic('INIT', select_result)
     if select_result[0] != 200:
         concat_output(output_info, "No results to display.")
         return 0
     select_result = select_result[1]
-    ic(select_result)
     table_info = select_result[0][0]
-    ic(table_info)
     table_name = list(table_info.keys())[0]
-    ic(table_name)
 
     primary_key = ''
 
@@ -183,15 +165,11 @@ def show_select_result_from_select_from_query(show_select_from_tree, select_resu
             primary_key = attr_name
             table_info[table_name][attr_name] = attr_name
             break
-    ic(table_info)
-
     data_rows = select_result[1]
-    ic(data_rows)
 
     show_select_from_tree.delete(*show_select_from_tree.get_children())
 
     column_names = list(table_info[table_name].values())
-    ic(column_names)
     show_select_from_tree['columns'] = column_names
 
     show_select_from_tree.column('#0', width=0)
@@ -208,10 +186,8 @@ def show_select_result_from_select_from_query(show_select_from_tree, select_resu
     return 1
 
 def show_select_result(select_result, show_select_from_tree, output_info):
-    ic(select_result)
     table_info = select_result[0]
     table_name = list(table_info.keys())[0]
-    ic(table_name)
 
     primary_key = ''
 
@@ -220,17 +196,13 @@ def show_select_result(select_result, show_select_from_tree, output_info):
             primary_key = attr_name
             table_info[table_name][attr_name] = attr_name
             break
-    ic(table_info)
 
     data_rows = select_result[1]
-    ic(data_rows)
 
     show_select_from_tree.delete(*show_select_from_tree.get_children())
 
     column_names_alias = sorted(list(table_info[table_name].values()))
     column_names_real = sorted(list(table_info[table_name].keys()))
-    ic(column_names_alias)
-    ic(column_names_real)
     show_select_from_tree['columns'] = column_names_alias
 
     show_select_from_tree.column('#0', width=0)

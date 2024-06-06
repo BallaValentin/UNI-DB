@@ -10,7 +10,7 @@ def process_message(message_from_client):
     global database_in_use
     processed_message = 0
     processed_messages = sql_parser.parse_text(message_from_client)
-    ic(processed_messages)
+    # ic(processed_messages)
     response = []
     for processed_message in processed_messages:
         if processed_message[0] == 'create database':
@@ -24,7 +24,6 @@ def process_message(message_from_client):
         elif processed_message[0] == 'drop table':
             response.append(sql_commands.drop_table(database_in_use, processed_message[1]))
         elif processed_message[0] == 'insert into':
-            ic(processed_message, processed_message)
             response.append(sql_commands.insert_into(database_in_use, processed_message[1], processed_message[2], processed_message[3]))
         elif processed_message[0] == 'delete from':
             response.append(sql_commands.delete_from(database_in_use, processed_message[1], processed_message[2]))
@@ -82,7 +81,7 @@ def main():
         elif message[0] == 'command':
             response = process_message(message[1])
         
-        ic('Sending: \n\n', response)
+        # ic('Sending: \n\n', response)
         dumped_message = pickle.dumps(response)
 
         connectionSocket.send(dumped_message)

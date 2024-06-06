@@ -31,7 +31,6 @@ def get_database_display_name(xml_file, database_name):
         return (0, f'Database {database_name} doesn`t exist')
     else:
         display_name = database_element.get('displayName')
-        print(f'DISPLAY NAME: {display_name}')
         return (1, f'Database {database_name} display name is {display_name}', display_name)
     
 ################################################################################
@@ -126,7 +125,7 @@ def get_attr_info(xml_file, attr_name, table_name, database_name):
     unique_key_attr = bool(is_unique_key(xml_file, attr_name_upper, table_name_upper, database_name_upper)[0])
     foreign_key = root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/foreignKeys/foreignKey[fkAttribute='{}']"
             .format(database_name_upper, table_name_upper, attr_name_upper))
-    print(f'IN xml.manager.py: get_attr_info: foreign_key: {foreign_key}')
+    # print(f'IN xml.manager.py: get_attr_info: foreign_key: {foreign_key}')
     attr_info = {
         'type' : attr_type, 
         'length' : attr_length, 
@@ -375,7 +374,7 @@ def add_foreign_key(xml_file, attr_name, table_name, database_name, ref_attr_nam
             .format(database_name_upper, ref_table_name_upper)):
             fk_ref_table = foreign_key.find("./references/refTable").text
             if fk_ref_table == table_name_upper:
-                print(f'Table {table_name_upper} is already referenced by {ref_table_name_upper} table')
+                # print(f'Table {table_name_upper} is already referenced by {ref_table_name_upper} table')
                 return
        
         new_foreign_key = ET.Element('foreignKey')
@@ -543,5 +542,4 @@ def get_treeview(xml_file):
             for table in tables.findall("Table"):
                 tables_list.append(table.get('displayName'))
         database_dict[database_name] = tables_list
-    print(database_dict)
     return database_dict

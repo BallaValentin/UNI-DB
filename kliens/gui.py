@@ -385,19 +385,16 @@ tree_view_window = canvas.create_window(
 )
 
 def show_select_result(select_result):
-    print('SHOWING SELECT RESULT')
     result = gc.show_select_result_from_select_from_sent_query(show_select_from_tree, select_result, output_info)
     if result:
         show_select_from()
 
 def show_content_table(event):
-    print('SHOWING TABLE CONTENT')
     result = gc.show_select_result_from_tree_view_click(show_select_from_tree, tree_view, icons, output_info)
     if result:
         show_select_from()
 
 def show_details_table(event):
-    print('DETAILING')
     result = gc.show_details_table(show_table_detail_tree, tree_view, icons, output_info)
     if result:
         show_table_detail()
@@ -456,42 +453,74 @@ button_load_query.place(
 )
 
 input_code.insert(1.0, """CREATE DATABASE Jatekforgalmazas;
-        USE Jatekforgalmazas;
+USE Jatekforgalmazas;
 
-        --Letrehozzuk a markak tablat
-        CREATE TABLE Markak (
-            MarkaID INT PRIMARY KEY NOT NULL,
-            Nev VARCHAR(10),
-            AlapitasiDatum DATE,
-        );
+--Letrehozzuk a markak tablat
+CREATE TABLE Markak (
+    MarkaID INT PRIMARY KEY NOT NULL,
+    Nev VARCHAR(100),
+    AlapitasiDatum DATE,
+);
 
-        /*
-        Letrehozzuk a termek tablat
-        */
-        CREATE TABLE Termek (
-            TermekID INT PRIMARY KEY,
-            Nev VARCHAR(100),
-            MarkaID INT FOREIGN KEY REFERENCES Markak (MarkaID),
-            Tomeg FLOAT,
-            GyartasiIdo DATETIME,
-        );
+/*
+Letrehozzuk a termek tablat
+*/
+CREATE TABLE Termek (
+    TermekID INT PRIMARY KEY,
+    Nev VARCHAR(100),
+    MarkaID INT FOREIGN KEY REFERENCES Markak (MarkaID),
+    Tomeg FLOAT,
+    GyartasiIdo DATETIME,
+);
 
-        CREATE TABLE Uzletek (
-            UzletID INT PRIMARY KEY,
-            Nev VARCHAR(20),
-        );
+CREATE TABLE Uzletek (
+    UzletID INT PRIMARY KEY,
+    Nev VARCHAR(20),
+);
 
-        CREATE TABLE TermekUzletben (
-            TermekID INT FOREIGN KEY REFERENCES Termek (TermekID),
-            UzletID INT FOREIGN KEY REFERENCES Uzletek (UzletID),
-            TUID INT PRIMARY KEY,
-        );
+CREATE TABLE TermekUzletben (
+    TermekID INT FOREIGN KEY REFERENCES Termek (TermekID),
+    UzletID INT FOREIGN KEY REFERENCES Uzletek (UzletID),
+    TUID INT PRIMARY KEY,
+);
 
-        CREATE INDEX myIndex ON Uzletek(Nev, UzletID);
+CREATE INDEX myIndex ON Uzletek(Nev, UzletID);
 
-        DROP TABLE Termek; 
-        --DROP DATABASE Jatekforgalmazas;
-        """)
+INSERT INTO Markak (MarkaID, Nev, AlapitasiDatum) VALUES (1, 'Lego', '1932-08-10');
+INSERT INTO Markak (MarkaID, Nev, AlapitasiDatum) VALUES (2, 'Playdoh', '1956-01-01');
+INSERT INTO Markak (MarkaID, Nev, AlapitasiDatum) VALUES (3, 'Hasbro', '1923-01-01');
+INSERT INTO Markak (MarkaID, Nev, AlapitasiDatum) VALUES (4, 'Mattel', '1945-01-01');
+INSERT INTO Markak (MarkaID, Nev, AlapitasiDatum) VALUES (5, 'Hot Wheels', '1968-01-01');
+                  
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (1, 'Lego Set 1', 1, 1.2, '2023-01-01 10:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (2, 'Playdoh Set 1', 2, 0.5, '2023-01-02 11:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (3, 'Hasbro Game 1', 3, 2.3, '2023-01-03 12:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (4, 'Mattel Doll 1', 4, 0.7, '2023-01-04 13:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (5, 'Hot Wheels Car 1', 5, 0.1, '2023-01-05 14:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (6, 'Lego Set 2', 1, 1.3, '2023-01-06 15:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (7, 'Playdoh Set 2', 2, 0.6, '2023-01-07 16:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (8, 'Hasbro Game 2', 3, 2.5, '2023-01-08 17:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (9, 'Mattel Doll 2', 4, 0.8, '2023-01-09 18:00:00');
+INSERT INTO Termek (TermekID, Nev, MarkaID, Tomeg, GyartasiIdo) VALUES (10, 'Hot Wheels Car 2', 5, 0.2, '2023-01-10 19:00:00');
+
+INSERT INTO Uzletek (UzletID, Nev) VALUES (1, 'Toy Store 1');
+INSERT INTO Uzletek (UzletID, Nev) VALUES (2, 'Toy Store 2');
+INSERT INTO Uzletek (UzletID, Nev) VALUES (3, 'Toy Store 3');
+INSERT INTO Uzletek (UzletID, Nev) VALUES (4, 'Toy Store 4');
+INSERT INTO Uzletek (UzletID, Nev) VALUES (5, 'Toy Store 5');
+
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (1, 1, 1);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (2, 2, 2);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (3, 3, 3);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (4, 4, 4);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (5, 5, 5);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (6, 1, 6);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (7, 2, 7);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (8, 3, 8);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (9, 4, 9);
+INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (10, 5, 10);
+--DROP DATABASE Jatekforgalmazas;
+""")
 
 cl.refresh_current_database_and_tree_view(label_current_database, tree_view, icons)
 
