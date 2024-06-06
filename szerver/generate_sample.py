@@ -52,7 +52,7 @@ with open('Employee.sql', 'w') as file:
                 Name VARCHAR(100),
                 Salary FLOAT,
                 JobTitle VARCHAR(100),
-             )
+             );
              CREATE INDEX EmployeeINDEX ON Employees(Name, Salary);
              ''')
   for i in range(100000):
