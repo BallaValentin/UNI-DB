@@ -61,7 +61,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
     attribute_info = {}
 
     for attr_name, attr_value in zip(attr_names, attr_values):
-        if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
+        if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name)[0]:
             return (-1, f'Error at insert into:  {table_name} has no attributes named {attr_name}')
         (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
         attribute_info[attr_name] = attr_info
@@ -100,14 +100,15 @@ def insert_into(database_name, table_name, attr_names, value_list):
                 return (-1, f'Error at insert into: incorrect datetime value')
             
     for attr_name, attr_value in zip(attr_names, attr_values):
-        if attribute_info[attr_name]['unique']:
+        if attribute_info[attr_name]['unique'] and not attribute_info[attr_name]['primary key']:
             pattern = r'\'[^\']*\''
             if re.match(pattern, attr_value):
                 value = str(attr_value[1:(-1)])
             else:
                 value = str(attr_value)
             print(f'Gabi: {mongo_manager.unique_value_exists(database_name, table_name, attr_name, value)}')
-            if mongo_manager.unique_value_exists(database_name, table_name, attr_name, value):
+            if len(mongo_manager.unique_value_exists(database_name, table_name, attr_name, value)) > 1:
+                ic(mongo_manager.unique_value_exists(database_name, table_name, attr_name, value))
                 return (1, f'Failed to insert: {attr_name} must be unique')
          
     primary_key_value = None

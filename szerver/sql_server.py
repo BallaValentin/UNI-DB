@@ -88,7 +88,7 @@ text_from_client = """
 
         --Letrehozzuk a markak tablat
         CREATE TABLE Markak (
-            MarkaID INT UNIQUE PRIMARY KEY NOT NULL,
+            MarkaID INT PRIMARY KEY NOT NULL,
             Nev VARCHAR(10),
             AlapitasiDatum DATE,
         );
@@ -112,6 +112,7 @@ text_from_client = """
         CREATE TABLE TermekUzletben (
             TermekID INT FOREIGN KEY REFERENCES Termek (TermekID),
             UzletID INT FOREIGN KEY REFERENCES Uzletek (UzletID),
+            TUID INT PRIMARY KEY,
         );
 
         CREATE INDEX myIndex ON Uzletek(Nev, UzletID);

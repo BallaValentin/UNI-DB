@@ -434,12 +434,12 @@ button_load_query.place(
     height=35.0
 )
 
-input_code.insert(1.0, '''CREATE DATABASE Jatekforgalmazas;
+input_code.insert(1.0, """CREATE DATABASE Jatekforgalmazas;
         USE Jatekforgalmazas;
 
         --Letrehozzuk a markak tablat
         CREATE TABLE Markak (
-            MarkaID INT UNIQUE PRIMARY KEY NOT NULL,
+            MarkaID INT PRIMARY KEY NOT NULL,
             Nev VARCHAR(10),
             AlapitasiDatum DATE,
         );
@@ -463,12 +463,14 @@ input_code.insert(1.0, '''CREATE DATABASE Jatekforgalmazas;
         CREATE TABLE TermekUzletben (
             TermekID INT FOREIGN KEY REFERENCES Termek (TermekID),
             UzletID INT FOREIGN KEY REFERENCES Uzletek (UzletID),
+            TUID INT PRIMARY KEY,
         );
 
         CREATE INDEX myIndex ON Uzletek(Nev, UzletID);
 
         DROP TABLE Termek; 
-        --DROP DATABASE Jatekforgalmazas;''')
+        --DROP DATABASE Jatekforgalmazas;
+        """)
 
 cl.refresh_current_database_and_tree_view(label_current_database, tree_view, icons)
 

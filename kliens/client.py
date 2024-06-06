@@ -60,10 +60,10 @@ def process_response(responses, output, label_current_database):
         elif(response[0] == -1):
             print('ERROR')
             gc.concat_output(output, response[1])
-        elif(response[0] == 1):
+        elif(response[0] == 1 or response[0] == 0):
             print('Okay')
             gc.concat_output(output, response[1])
-        elif len(response) < 2:
+        elif len(response) > 2:
             print('Got no parsing')
             gc.concat_output(output, response[1])
         elif response[2] == 'create database':
