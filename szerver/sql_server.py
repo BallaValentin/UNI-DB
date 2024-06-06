@@ -10,7 +10,7 @@ def process_message(message_from_client):
     global database_in_use
     processed_message = 0
     processed_messages = sql_parser.parse_text(message_from_client)
-    ic(processed_message)
+    ic(processed_messages)
     response = []
     for processed_message in processed_messages:
         if processed_message[0] == 'create database':
@@ -29,7 +29,7 @@ def process_message(message_from_client):
         elif processed_message[0] == 'delete from':
             response.append(sql_commands.delete_from(database_in_use, processed_message[1], processed_message[2]))
         elif processed_message[0] == 'select from':
-            response.append(sql_commands.select_from(database_in_use, processed_message[1], processed_message[2]))
+            response.append(sql_commands.select_from(database_in_use, processed_message[1][0], processed_message[1][1], processed_message[2], processed_message[3], processed_message[4]))
         elif processed_message[0] == 'use database':
             sql_response = sql_commands.use_database(processed_message[1], database_in_use)
             if sql_response[0] == 0:
@@ -65,7 +65,18 @@ def main():
     while True:
         connectionSocket, addr = serverSocket.accept()
 
-        message = pickle.loads(connectionSocket.recv(4096))
+        data = b""
+        while True:
+            chunk = connectionSocket.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+
+        connectionSocket.close()
+        connectionSocket, addr = serverSocket.accept()
+        
+        # message = pickle.loads(connectionSocket.recv(4096))
+        message = pickle.loads(data)
         if message[0] == 'get':
             response = handle_get_request(message[1])
         elif message[0] == 'command':
@@ -88,7 +99,7 @@ text_from_client = """
 
         --Letrehozzuk a markak tablat
         CREATE TABLE Markak (
-            MarkaID INT PRIMARY KEY NOT NULL,
+            MarkaID INT UNIQUE PRIMARY KEY NOT NULL,
             Nev VARCHAR(10),
             AlapitasiDatum DATE,
         );
@@ -112,7 +123,6 @@ text_from_client = """
         CREATE TABLE TermekUzletben (
             TermekID INT FOREIGN KEY REFERENCES Termek (TermekID),
             UzletID INT FOREIGN KEY REFERENCES Uzletek (UzletID),
-            TUID INT PRIMARY KEY,
         );
 
         CREATE INDEX myIndex ON Uzletek(Nev, UzletID);

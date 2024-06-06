@@ -7,6 +7,7 @@ from pathlib import Path
 import client as cl
 import gui_controller as gc
 import os
+from icecream import ic
 
 # A modul elérési útvonala
 OUTPUT_PATH = os.path.dirname(os.path.abspath(__file__))
@@ -202,7 +203,7 @@ canvas.create_window(115, 120, window=label_current_database)
 def send_command():
     message = input_code.get('1.0', 'end')
     responses =  cl.send_message(message)
-    cl.process_response(responses, output_info, label_current_database)
+    cl.process_response(responses, output_info, label_current_database, show_select_from_tree, show_select_from)
     cl.update_current_database(label_current_database)
     cl.update_tree_view(tree_view, icons)
     
@@ -261,17 +262,25 @@ def show_input():
     canvas.itemconfig(input_window, state='normal')
     canvas.itemconfig(output_window, state='hidden')
     canvas.itemconfig(show_table_detail_window, state='hidden')
+    canvas.itemconfig(show_select_from_window, state='hidden')
 
 def show_output():
     canvas.itemconfig(output_window, state='normal')
     canvas.itemconfig(input_window, state='hidden')
     canvas.itemconfig(show_table_detail_window, state='hidden')
+    canvas.itemconfig(show_select_from_window, state='hidden')
 
 def show_table_detail():
     canvas.itemconfig(output_window, state='hidden')
     canvas.itemconfig(input_window, state='hidden')
     canvas.itemconfig(show_table_detail_window, state='normal')
+    canvas.itemconfig(show_select_from_window, state='hidden')
 
+def show_select_from():
+    canvas.itemconfig(output_window, state='hidden')
+    canvas.itemconfig(input_window, state='hidden')
+    canvas.itemconfig(show_table_detail_window, state='hidden')
+    canvas.itemconfig(show_select_from_window, state='normal')
 
 button_image_7 = PhotoImage(
     file=relative_to_assets('button_7.png'))
@@ -357,10 +366,12 @@ output_info = Text(
 )
 
 show_table_detail_tree = ttk.Treeview()
+show_select_from_tree = ttk.Treeview()
 
 input_window = canvas.create_window(745.0, 400.0, window=input_code, width=1000, height=566)
 output_window= canvas.create_window(745.0, 400.0, window=output_info, width=1000, height=566)
 show_table_detail_window = canvas.create_window(745.0, 400.0, window=show_table_detail_tree, width=1000, height=566)
+show_select_from_window = canvas.create_window(745.0, 400.0, window=show_select_from_tree, width=1000, height=566)
 
 show_input()
 
@@ -373,11 +384,21 @@ tree_view_window = canvas.create_window(
     height=538
 )
 
+def show_select_result(select_result):
+    print('SHOWING SELECT RESULT')
+    result = gc.show_select_result_from_select_from_sent_query(show_select_from_tree, select_result, output_info)
+    if result:
+        show_select_from()
+
 def show_content_table(event):
-    print('Implementing')
+    print('SHOWING TABLE CONTENT')
+    result = gc.show_select_result_from_tree_view_click(show_select_from_tree, tree_view, icons, output_info)
+    if result:
+        show_select_from()
 
 def show_details_table(event):
-    result = gc.show_details_table(event, show_table_detail_tree, tree_view, icons, output_info)
+    print('DETAILING')
+    result = gc.show_details_table(show_table_detail_tree, tree_view, icons, output_info)
     if result:
         show_table_detail()
 
@@ -424,7 +445,7 @@ button_load_query = Button(
     image=button_image_4,
     borderwidth=0,
     highlightthickness=0,
-    command=lambda: gc.load_query(input_code),
+    command=lambda: gc.load_query(input_code, output_info),
     relief='flat'
 )
 button_load_query.place(

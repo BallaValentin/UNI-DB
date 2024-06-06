@@ -13,6 +13,8 @@ def connect_to_server():
 def send_and_close_connection(clientSocket, message):
     ic('From Client: ', message)
     clientSocket.send(pickle.dumps(message))
+    clientSocket.close()
+    clientSocket = connect_to_server()
     data = b""
     while True:
         chunk = clientSocket.recv(4096)
@@ -45,6 +47,10 @@ def get_tree_view():
 def get_table_attributes(table_name):
     return get_info(('table details', table_name))
 
+def get_select_from(table_name):
+    query = f'SELECT * FROM {table_name};'
+    return send_message(query)
+
 def update_tree_view(tree_view, icons):
     gc.update_tree_view(tree_view, get_tree_view(), icons)
 
@@ -55,7 +61,7 @@ def refresh_current_database_and_tree_view(label, tree_view, icons):
     update_current_database(label)
     update_tree_view(tree_view, icons)
 
-def process_response(responses, output, label_current_database):
+def process_response(responses, output, label_current_database, show_select_from_tree, show_select_from):
     print('\nPROCESSING RESPONSE\n')
     for response in responses:
         # print(response)
@@ -68,6 +74,11 @@ def process_response(responses, output, label_current_database):
         elif(response[0] == 1 or response[0] == 0):
             print('Okay')
             gc.concat_output(output, response[1])
+        elif(response[0] == 200):
+            print('Got select from')
+            result = gc.show_select_result(response[1], show_select_from_tree, output)
+            if result:
+                show_select_from()
         elif len(response) > 2:
             print('Got no parsing')
             gc.concat_output(output, response[1])

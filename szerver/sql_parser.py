@@ -2,7 +2,7 @@ import re
 
 def parse_create_database(request, outputs):
     pattern = r'^\s*CREATE\s+DATABASE\s+([a-zA-Z]\w*)\s*$'
-    match = re.match(pattern, request, re.IGNORECASE)
+    match = re.match(pattern, request, flags=re.IGNORECASE)
     if not match:
         output = [-1, 'Error at creating database: invalid pattern']
         outputs.append(output)
@@ -13,7 +13,7 @@ def parse_create_database(request, outputs):
 
 def parse_create_table(request, outputs):
     pattern = r'^\s*CREATE\s+TABLE\s+([a-zA-Z]\w*)\s*\(\s*(.+)\s*\)\s*$'
-    match = re.match(pattern, request, re.IGNORECASE | re.DOTALL)
+    match = re.match(pattern, request, flags=re.IGNORECASE | re.DOTALL)
     if not match:
         output = [-2, 'Error at creating table: invalid pattern']
         outputs.append(output)
@@ -23,7 +23,7 @@ def parse_create_table(request, outputs):
         definitions = []
         for column_definition in column_definitions:
             pattern = r'^\s*([a-zA-Z]\w*)\s+(INT|VARCHAR|FLOAT|DATETIME|BIT|DATE)(\(\s*\d+\s*\))?((?:\s+(?:PRIMARY\s+KEY|UNIQUE|NULL|NOT\s+NULL|FOREIGN\s+KEY\s+REFERENCES\s+[a-zA-Z]\w*\s*\(\s*[a-zA-Z]\w*\s*\)))*)\s*$'
-            match = re.match(pattern, column_definition, re.IGNORECASE)
+            match = re.match(pattern, column_definition, flags=re.IGNORECASE)
             if not match:
                 output = [-20, 'Error at column definition: invalid pattern']
                 outputs.append(output)
@@ -62,7 +62,7 @@ def parse_create_table(request, outputs):
 
 def parse_create_index(request, outputs):
     pattern = r'^\s*CREATE\s+INDEX\s+([a-zA-Z]\w*)\s+ON\s+([a-zA-Z]\w*)\(\s*([a-zA-Z]\w*(?:,\s*[a-zA-Z]\w*)*)\)\s*$'
-    match = re.match(pattern, request, re.IGNORECASE)
+    match = re.match(pattern, request, flags=re.IGNORECASE)
     if not match:
         output = [-3, 'Error at creating new index: invalid pattern']
         outputs.append(output)
@@ -77,7 +77,7 @@ def parse_create_index(request, outputs):
 
 def parse_drop_database(request, outputs):
     pattern = r'^\s*DROP\s+DATABASE\s+([a-zA-Z]\w*)\s*$'
-    match = re.match(pattern, request, re.IGNORECASE)
+    match = re.match(pattern, request, flags=re.IGNORECASE)
     if not match:
         output = [-4, 'Error at dropping database: invalid pattern']
         outputs.append(output)
@@ -88,7 +88,7 @@ def parse_drop_database(request, outputs):
 
 def parse_drop_table(request, outputs):
     pattern = r'^\s*DROP\s+TABLE\s+([a-zA-Z]\w*)\s*$'
-    match = re.match(pattern, request, re.IGNORECASE)
+    match = re.match(pattern, request, flags=re.IGNORECASE)
     if not match:
         output = [-5, 'Error at dropping table: invalid pattern']
         outputs.append(output)
@@ -99,7 +99,7 @@ def parse_drop_table(request, outputs):
 
 def parse_use_database(request, outputs):
     pattern = r'^\s*USE\s+([a-zA-Z]\w*)\s*$'
-    match = re.match(pattern, request, re.IGNORECASE)
+    match = re.match(pattern, request, flags=re.IGNORECASE)
     if not match:
         output = [-6, 'Error at use database: invalid pattern']
         outputs.append(output)
@@ -110,19 +110,19 @@ def parse_use_database(request, outputs):
 
 def parse_insert_into(request, outputs):
     pattern = r'^\s*INSERT\s+INTO\s+([a-zA-Z]\w*)\s*\(([^)]+)\)\s+VALUES\s+\(([^)]+)\)\s*$'
-    match = re.match(pattern, request,re.IGNORECASE)
+    match = re.match(pattern, request,flags=re.IGNORECASE)
     if not match:
         output = [-7, 'Error at insert into: invalid pattern']
         outputs.append(output)
     else:
         table_name = match.group(1)
-        attributes = re.split(r'\s*,\s*', match.group(2), re.IGNORECASE)
+        attributes = re.split(r'\s*,\s*', match.group(2), flags=re.IGNORECASE)
         for attribute in attributes:
-            if not re.match(r'[A-Za-z]\w*', attribute, re.IGNORECASE):
+            if not re.match(r'[A-Za-z]\w*', attribute, flags=re.IGNORECASE):
                 output = [-7, 'Error at insert into: invalid pattern']
                 outputs.append(output)
                 return
-        values = re.split(r'\s*,\s*', match.group(3), re.IGNORECASE)
+        values = re.split(r'\s*,\s*', match.group(3), flags=re.IGNORECASE)
         if len(attributes) != len(values):
             output = [-7, 'Error at insert into: invalid pattern']
             outputs.append(output)
@@ -142,17 +142,17 @@ def parse_delete_from(request, outputs):
         'not' : '$not'
     }
     pattern = r'^\s*DELETE\s+FROM\s+([a-zA-Z]\w*)\s+WHERE\s+(.*)\s*$'
-    match = re.match(pattern, request,re.IGNORECASE)
+    match = re.match(pattern, request,flags=re.IGNORECASE)
     if not match:
         output = [-8, 'Error at delete from: invalid pattern']
         outputs.append(output)
     else:
         table_name = match.group(1)
-        conditions = re.split(r'\s*AND\s*', match.group(2), re.IGNORECASE)
+        conditions = re.split(r'\s*AND\s*', match.group(2), flags=re.IGNORECASE)
         processed_conditions = []
         for condition in conditions:
             pattern = r'^\s*(not\s+)?([a-zA-Z]\w*)\s*(<>|!=|<=|>=|<|>|=)\s*(.+)\s*$'
-            match = re.match(pattern, condition, re.IGNORECASE)
+            match = re.match(pattern, condition, flags=re.IGNORECASE)
             if not match:
                 output = [-8, 'Error at delete from: invalid pattern']
                 outputs.append(output)
@@ -172,6 +172,7 @@ def parse_delete_from(request, outputs):
         outputs.append(output)
 
 def parse_select_from(request, outputs):
+    aliases = {}
     operators = {
         '=': '$eq',
         '<': '$lt',
@@ -185,7 +186,7 @@ def parse_select_from(request, outputs):
     
     # Updated pattern to handle table aliases
     pattern = r'^\s*SELECT\s+(.*)\s+FROM\s+([a-zA-Z]\w*)(?:\s+AS\s+([a-zA-Z]\w*))?(?:\s+WHERE\s+(.*))?\s*$'
-    match = re.match(pattern, request, re.IGNORECASE)
+    match = re.match(pattern, request, flags=re.IGNORECASE)
     
     if not match:
         output = [-8, 'Error at select: invalid pattern']
@@ -195,6 +196,10 @@ def parse_select_from(request, outputs):
     select_clause = match.group(1).strip()
     table_name = match.group(2).strip()
     table_alias = match.group(3).strip() if match.group(3) else None
+    if(match.group(3)):
+        aliases[table_alias] = table_name
+    else:
+        aliases[table_name] = table_name
     where_clause = match.group(4)
 
     if select_clause == '*':
@@ -203,7 +208,7 @@ def parse_select_from(request, outputs):
         attributes = []
         attr_pattern = r'^\s*([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)(?:\s+AS\s+([a-zA-Z]\w*))?\s*$'
         for attr in select_clause.split(','):
-            attr_match = re.match(attr_pattern, attr.strip(), re.IGNORECASE)
+            attr_match = re.match(attr_pattern, attr.strip(), flags=re.IGNORECASE)
             if attr_match:
                 attr_name = attr_match.group(1)
                 attr_alias = attr_match.group(2) if attr_match.group(2) else attr_name
@@ -218,8 +223,8 @@ def parse_select_from(request, outputs):
     if where_clause:
         conditions = re.split(r'\s+AND\s+', where_clause, flags=re.IGNORECASE)
         for condition in conditions:
-            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(=|!=|<>|<|>|<=|>=)\s*(.+)\s*$'
-            match = re.match(pattern, condition.strip(), re.IGNORECASE)
+            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(<>|>=|<=|!=|=|<|>)\s*(.+)\s*$'
+            match = re.match(pattern, condition.strip(), flags=re.IGNORECASE)
             if not match:
                 output = [-8, f'Error at select: invalid condition pattern "{condition}"']
                 outputs.append(output)
@@ -234,7 +239,7 @@ def parse_select_from(request, outputs):
             else:
                 processed_conditions.append((attr_name, operator, value))
     
-    output = ['select from', (table_name, table_alias), attributes, processed_conditions]
+    output = ['select from', (table_name, table_alias), attributes, processed_conditions, aliases]
     outputs.append(output)
 
 def handle_invalid_request(outputs):
@@ -246,23 +251,23 @@ def handle_missing_semicolon(outputs):
     outputs.append(output)
 
 def handle_request(request, outputs):
-    if re.match(r'^\s*CREATE\s+DATABASE\s+', request, re.IGNORECASE):
+    if re.match(r'^\s*CREATE\s+DATABASE\s+', request, flags=re.IGNORECASE):
             parse_create_database(request, outputs)
-    elif re.match(r'^\s*CREATE\s+TABLE\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*CREATE\s+TABLE\s+', request, flags=re.IGNORECASE):
         parse_create_table(request, outputs)
-    elif re.match(r'^\s*CREATE\s+INDEX\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*CREATE\s+INDEX\s+', request, flags=re.IGNORECASE):
         parse_create_index(request, outputs)
-    elif re.match(r'^\s*DROP\s+DATABASE\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*DROP\s+DATABASE\s+', request, flags=re.IGNORECASE):
         parse_drop_database(request, outputs)
-    elif re.match(r'^\s*DROP\s+TABLE\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*DROP\s+TABLE\s+', request, flags=re.IGNORECASE):
         parse_drop_table(request, outputs)
-    elif re.match(r'^\s*USE\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*USE\s+', request, flags=re.IGNORECASE):
         parse_use_database(request, outputs)
-    elif re.match(r'^\s*INSERT\s+INTO\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*INSERT\s+INTO\s+', request, flags=re.IGNORECASE):
         parse_insert_into(request, outputs)
-    elif re.match(r'^\s*DELETE\s+FROM\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*DELETE\s+FROM\s+', request, flags=re.IGNORECASE):
         parse_delete_from(request, outputs)
-    elif re.match(r'^\s*SELECT\s+(.*)\s+FROM\s+', request, re.IGNORECASE):
+    elif re.match(r'^\s*SELECT\s+(.*)\s+FROM\s+', request, flags=re.IGNORECASE):
         parse_select_from(request, outputs)
     else:
         handle_invalid_request(outputs)
@@ -275,7 +280,7 @@ def parse_text(text_from_client):
     requests = re.findall(r'[^;]+;?', text_from_client)
 
     for request in requests:
-        if not re.match(r'^\s*$', request, re.IGNORECASE):
+        if not re.match(r'^\s*$', request, flags=re.IGNORECASE):
             if (request[-1] != ';'):
                 handle_missing_semicolon(outputs)
             else:

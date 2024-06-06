@@ -3,6 +3,8 @@ import xml_manager
 import mongo_manager
 import re
 import dateutil
+import os
+import tempfile
 from icecream import ic
 
 DATABASES_ROOT = './DataBases.xml'
@@ -208,8 +210,214 @@ def use_database(database_name, database_in_use):
         return (0, f'Database {database_in_use} stayed the same: {database_name}', 'use database', database_display_name)
     return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
 
-def select_from(database_name, table_name, table_alias, attributes, conditions):
+############################################### SELECT FROM ###############################################
+def uppercase_inner_dict_keys(d):
+    uppercased_dict = {}
+    for key, value in d.items():
+        if isinstance(value, dict):
+            value = {k.upper(): v for k, v in value.items()}
+        uppercased_dict[key] = value
+    return uppercased_dict
+
+def merge_dicts(dict1, dict2):
+    dict1_upper = uppercase_inner_dict_keys(dict1)
+    dict2_upper = uppercase_inner_dict_keys(dict2)
+    merged_dict = dict1_upper.copy()
+    for key, value in dict2_upper.items():
+        if key in merged_dict and isinstance(merged_dict[key], dict) and isinstance(value, dict):
+            merged_dict[key] = merge_dicts(merged_dict[key], value)
+        else:
+            merged_dict[key] = value
+    return merged_dict
+
+def get_parent_table(attr_name, table_name, table_aliases):
+    current_table_name = ''
+    curr_attr_name = attr_name.split('.')
+    if len(curr_attr_name) > 2:
+        return (-1, f'{curr_attr_name[0]} has wrong table parent')
+    if len(curr_attr_name) == 2:
+        current_table_name = curr_attr_name[0]
+        curr_attr_name = curr_attr_name[1]
+        if current_table_name in table_aliases.keys():
+            current_table_name = table_aliases[current_table_name]
+        else:
+            return (-1, f'{current_table_name} is not an alias or a table reference in {attr_name}')
+    if len(curr_attr_name) == 1:
+        [curr_attr_name] = curr_attr_name
+        current_table_name = table_name
+
+    return (0,(current_table_name, curr_attr_name))
+
+def get_exist_parent_table(database_name, attr_name, table_name, table_aliases):
+    parent_table = get_parent_table(attr_name, table_name, table_aliases)
+    if parent_table[0]:
+        return parent_table
+    current_table_name, current_attr_name = parent_table[1]
+    if not xml_manager.attribute_exists(DATABASES_ROOT, current_attr_name, current_table_name, database_name)[0]:
+        return (-1, f'{current_attr_name} not an attribute of {current_table_name}')
+    return (0, (current_table_name, current_attr_name))
+
+def process_attributes(attributes, table_name, database_name, table_aliases):
+    processed_attributes = {}
+    for attribute in attributes:
+        current_names = get_exist_parent_table(database_name, attribute[0], table_name, table_aliases)
+        if current_names[0]:
+            return current_names
+        alias = attribute[1]
+        current_table_name, current_attr_name = current_names[1]
+        if current_table_name not in processed_attributes.keys():
+            processed_attributes[current_table_name] = {}
+        # processed_attributes[current_table_name].append((current_table_name, current_attr_name, alias))
+        processed_attributes[current_table_name][current_attr_name.upper()] = alias
+    return (0, processed_attributes)
+
+def get_table_attributes_without_primary_key(table_name, database_name):
+    attributes =  xml_manager.get_table_attributes(DATABASES_ROOT, table_name, database_name)[1]
+    primary_key = xml_manager.get_table_primary_key(DATABASES_ROOT, table_name, database_name)[1]
+    attributes.remove(primary_key)
+    return attributes
+
+def get_table_primary_key(table_name, database_name):
+    return xml_manager.get_table_primary_key(DATABASES_ROOT, table_name, database_name)[1]
+
+
+def get_all_info_table(table_name, database_name):
+    attributes_star = sorted(get_table_attributes_without_primary_key(table_name, database_name))
+    attributes_star = list(zip([table_name for _ in range(len(attributes_star))], attributes_star, attributes_star))
+    primary_key = get_table_primary_key(table_name, database_name)
+    entries = mongo_manager.select_star_from(database_name, table_name)
+    return [attributes_star, primary_key, entries]
+
+def get_info_table(table_name, database_name):
+    attributes = sorted(get_table_attributes_without_primary_key(table_name, database_name))
+    primary_key = get_table_primary_key(table_name, database_name)
+    entries = mongo_manager.select_star_from(database_name, table_name)
+
+    return (0, [attributes, primary_key, entries])
+
+def check_conditions(record, conditions):
+    # ic(record)
+    # ic(conditions)
+    for condition in conditions:
+        # ic(condition)
+        attr_name, operator, value = condition
+        attr_name = attr_name.upper()
+        if operator == '$eq' and not record[attr_name] == value:
+            return False
+        elif operator == '$lt' and not record[attr_name] < value:
+            return False
+        elif operator == '$gt' and not record[attr_name] > value:
+            return False
+        elif operator == '$ne' and not record[attr_name] != value:
+            return False
+        elif operator == '$lte' and not record[attr_name] <= value:
+            return False
+        elif operator == '$attr_name' and not record[attr_name] >= value:
+            return False
+        elif operator == '$not' and record[attr_name] == value:
+            return False
+    return True
+
+def process_raw_data(entries, attributes, all_attributes, primary_key, table_name):
+    processed_data = []
+    current_attributes = sorted([attr_name for attr_name, alias in all_attributes[table_name].items() if alias != '_id'])
+    for entry in entries:
+        values = entry['value'].split('#')
+        record = {current_attributes[i]: values[i] for i in range(len(current_attributes))}
+        if primary_key.upper() in all_attributes[table_name].keys():
+            record[primary_key] = entry['_id']
+        processed_data.append(record)
+    return processed_data
+
+def process_and_save_data(data, conditions):
+    # ic(data)
+    # ic(conditions)
+    processed_data = {}
+    temp_file = tempfile.NamedTemporaryFile(delete=False, mode='w')
+    temp_file_name = temp_file.name
+    for record in data:
+        temp_file.write(str(record) + '\n')
+    temp_file.close()
+    processed_data = []
+    with open(temp_file_name, 'r') as file:
+        for line in file:
+            record = eval(line.strip())
+            if check_conditions(record, conditions):
+                processed_data.append(record)
+    os.remove(temp_file_name)
+    return processed_data
+
+def select_from(database_name, table_name, table_alias, attributes, conditions, table_aliases):
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
     if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
         return (-1, f'Table {table_name} doesn`t exist')
+
+    tables = [table_name]
+    current_attributes = {}
+
+    attributes_star = []
+    if attributes == ['*']:
+        for table in tables:
+            attributes_star = sorted(get_table_attributes_without_primary_key(table_name, database_name))
+            attributes_star = list(zip(attributes_star, attributes_star))
+            primary_key = get_table_primary_key(table_name, database_name)
+            current_attributes = process_attributes(attributes_star, table_name, database_name, table_aliases)
+            if current_attributes[0]:
+                return current_attributes
+            current_attributes = current_attributes[1]
+            current_attributes[table][primary_key] = '_id'
+        # ic(attributes)
+    else:
+        current_attributes = process_attributes(attributes, table_name, database_name, table_aliases)
+        if current_attributes[0]:
+            return current_attributes
+        current_attributes = current_attributes[1]
+    attributes_from_conditions = {}
+
+    processed_conditions = {}
+    for condition in conditions:
+        attr_name, operator, value = condition
+        current_names = get_exist_parent_table(database_name, attr_name, table_name, table_aliases)
+        if current_names[0]:
+            return current_names
+        current_table_name, current_attr_name = current_names[1]
+        (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, current_attr_name, current_table_name, database_name)
+        if(attr_info['type'] == 'INT'):
+            value = int(value)
+        if(attr_info['type'] == 'FLOAT'):
+            value = float(value)
+        # if(attr_info['primary key']):
+        #     value = '_id'
+        if current_table_name not in attributes_from_conditions.keys():
+            attributes_from_conditions[current_table_name] = {}
+        if(attr_info['primary key']):
+            attributes_from_conditions[current_table_name][current_attr_name] = '_id'
+        else:
+            attributes_from_conditions[current_table_name][current_attr_name] = current_attr_name
+        if current_table_name not in processed_conditions.keys():
+            processed_conditions[current_table_name] = []
+        processed_conditions[current_table_name].append((current_attr_name.upper(),operator, value))
+
+
+    all_attributes = merge_dicts(current_attributes, attributes_from_conditions)
+    
+    # ic('PROCESSED CONDITIONS',processed_conditions)
+    # ic(attributes_from_conditions)
+    # ic(all_attributes)
+
+    raw_data = {}
+    processed_data = {}
+    for table in tables:
+        raw_data[table] = get_info_table(table, database_name)
+        if raw_data[table][0]:
+            return raw_data[table]
+        raw_data[table] = raw_data[table][1]
+        [attributes, primary_key, entries] = raw_data[table]
+        processed_data[table] = process_raw_data(entries, attributes, all_attributes, primary_key, table)
+        # ic(processed_data)
+        if table in processed_conditions.keys():
+            processed_data[table] = process_and_save_data(processed_data[table], processed_conditions[table])
+        # ic(processed_data)
+
+    return (200, (current_attributes ,processed_data))
