@@ -94,7 +94,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
             except ValueError:
                 return (-1, f'Error at insert into: incorrect date value')
         elif(attr_info['type'] == 'DATETIME'):
-            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}[0-9]{2}:[0-9]{2}([0-9]{2})?$'
+            pattern = r'^[0-9]{4}-[0-9]{2}-[0-9]{2}\s+[0-9]{2}:[0-9]{2}(:[0-9]{2})?$'
             if not re.match(pattern, attr_value[1:(-1)]):
                 return (-1, f'Error at insert into: incorrect datetime value')
             try:
