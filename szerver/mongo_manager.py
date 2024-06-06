@@ -1,7 +1,7 @@
 import pymongo
 from icecream import ic
 
-def insert_into(database_name, table_name, primary_key_value, attr_names, attr_values, attribute_info):
+def insert_into(database_name, table_name, primary_key_value, attr_names, attr_values, attribute_info, index_file_names, index_files):
     client = pymongo.MongoClient("mongodb://localhost:27017/")
     db = client[database_name]
     collection = db[table_name]
@@ -23,9 +23,23 @@ def insert_into(database_name, table_name, primary_key_value, attr_names, attr_v
             else:
                 document = { '_id': attr_value, 'key': str(primary_key_value)}
                 collection.insert_one(document)
+
+    for index_file_name in index_file_names:
+        index_attr_list = index_files[index_file_name]['attributes']
+        collection_index_name = f'{table_name}_{'_'.join(index_attr_list)}_{index_file_name}_INDEX'
+        collection = db[collection_index_name]
+        values = [attr_value for attr_name, attr_value in zip(attr_names, attr_values) if attr_name.upper() in index_attr_list]
+        attr_value = '#'.join(values)
+        document = collection.find_one({'_id': attr_value}) 
+        if document:
+            updated_value = document['key'] + "#" + str(primary_key_value)
+            collection.update_one({'_id': attr_value}, {'$set': {'key': updated_value}})
+        else:
+            document = { '_id': attr_value, 'key': str(primary_key_value)}
+            collection.insert_one(document)
     ic(collection, document, value, attr_values, db, client)
 
-def delete_from(database_name, table_name, attr_name, conditions):
+def delete_from(database_name, table_name, primary_key_name, conditions, attr_names, attribute_info, index_file_names, index_files):
     print(conditions)
     client = pymongo.MongoClient("mongodb://localhost:27017/")
     db = client[database_name]
@@ -52,7 +66,7 @@ def delete_from(database_name, table_name, attr_name, conditions):
         keys_to_delete_by.append(str(document['_id']))
 
     collection_names = db.list_collection_names()
-    collection_names = [collection_name for collection_name in collection_names if collection_name.endswith(f'_foreign_{table_name.upper()}_{attr_name.upper()}')]
+    collection_names = [collection_name for attr_name, collection_name in zip(attr_names, collection_names) if collection_name.endswith(f'_foreign_{table_name.upper()}_{attr_name.upper()}')]
     for collection_name in collection_names:
          ref_collection = db[collection_name]
          for document in ref_collection.find():
@@ -79,7 +93,6 @@ def delete_from(database_name, table_name, attr_name, conditions):
             else:
                 index.update_one({'_id': id}, {'$set': {'key': keys}})
 
-
     unique_index_names = [collection_name for collection_name in collection_names if
                    collection_name.startswith(f'{table_name}_') and
                    collection_name.endswith(f'_unique')]
@@ -87,6 +100,21 @@ def delete_from(database_name, table_name, attr_name, conditions):
         index = db[unique_index_name]
         for key in keys_to_delete_by:
             index.delete_one({ 'key': key })
+
+    for index_file_name in index_file_names:
+        index_attr_list = index_files[index_file_name]['attributes']
+        collection_index_name = f'{table_name}_{'_'.join(index_attr_list)}_{index_file_name}_INDEX'
+        collection = db[collection_index_name]
+        for document in collection.find():
+            id = document['_id']
+            keys = document['key']
+            keys = keys.split('#')
+            keys_left = [key for key in keys if key not in keys_to_delete_by]
+            if not keys_left:
+                collection.delete_one({'_id': id})
+            else:
+                keys = '#'.join(keys_left)
+                collection.update_one({'_id': id}, {'$set': {'key': keys}})
     return 1
 
 def unique_value_exists(database_name, table_name, attr_name, value):

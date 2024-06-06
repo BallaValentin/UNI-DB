@@ -479,13 +479,13 @@ def get_index_files(xml_file, table_name, database_name):
     for index_file in root.findall(("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/IndexFiles/IndexFile")
                                    .format(database_name_upper, table_name_upper)):
         index_name = index_file.get('indexName')
-        index_file_names.append(index_name)
         attributes = []
         for index_attr in root.findall(("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/IndexFiles/IndexFile[@indexName='{}']/IndexAttributes/IAttribute")
                                    .format(database_name_upper, table_name_upper, index_name)):
             if not is_primary_key(xml_file, index_attr.text, table_name_upper, database_name_upper)[0]:
                 attributes.append(index_attr.text)
         if attributes:
+            index_file_names.append(index_name)
             index_files[index_name] = {
                 'attributes': attributes
             }
