@@ -32,6 +32,10 @@ def delete_from(database_name, table_name, attr_name, conditions):
             filter[condition[0]][condition[1]] = condition[2]
             filter2['key'][condition[1]] = condition[2]
 
+    keys_to_delete_by = []
+    for document in collection.find(filter):
+        keys_to_delete_by.append(str(document['_id']))
+
     collection_names = db.list_collection_names()
     collection_names = [collection_name for collection_name in collection_names if collection_name.endswith(f'_foreign_{table_name.upper()}_{attr_name.upper()}')]
     for collection_name in collection_names:
@@ -40,10 +44,34 @@ def delete_from(database_name, table_name, attr_name, conditions):
             ref_id = str(document['_id'])
             for docs_to_delete in list(collection.find(filter)):
                 id = str(docs_to_delete['_id'])
-                print(f'REF_ID: {ref_id} ID: {id}')
                 if ref_id == id:
                     return 0
     collection.delete_many(filter)
+
+    collection_names = db.list_collection_names()
+    foreign_index_names = [collection_name for collection_name in collection_names if
+                   collection_name.startswith(f'{table_name}_') and
+                   '_foreign_' in collection_name]
+    for foreign_index_name in foreign_index_names:
+        index = db[foreign_index_name]
+        for document in index.find():
+            id = str(document['_id'])
+            keys = document['key'].split('#')
+            keys_left = [key for key in keys if key not in keys_to_delete_by]
+            keys = '#'.join(keys_left)
+            if not keys:
+                index.delete_one({'_id': id})
+            else:
+                index.update_one({'_id': id}, {'$set': {'key': keys}})
+
+
+    unique_index_names = [collection_name for collection_name in collection_names if
+                   collection_name.startswith(f'{table_name}_') and
+                   collection_name.endswith(f'_unique')]
+    for unique_index_name in unique_index_names:
+        index = db[unique_index_name]
+        for key in keys_to_delete_by:
+            index.delete_one({ 'key': key })
     return 1
 
 def add_unique_index(database_name, table_name, primary_key_value, attr_name, value):
@@ -52,12 +80,6 @@ def add_unique_index(database_name, table_name, primary_key_value, attr_name, va
     collection = db[f'{table_name}_{attr_name}_unique']
     document = { '_id': value, 'key': primary_key_value}
     collection.insert_one(document)
-
-def delete_unique_index(database_name, table_name, primary_key_value, attr_name, value):
-    client = pymongo.MongoClient("mongodb://localhost:27017/")
-    db = client[database_name]
-    collection = db[f'{table_name}_{attr_name}_unique']
-    collection.delete_one({ '_id': value, 'key': primary_key_value})
 
 def add_non_unique_index(database_name, table_name, primary_key_value, attr_name, ref_table, ref_attr, value):
     client = pymongo.MongoClient("mongodb://localhost:27017/")
@@ -73,24 +95,17 @@ def add_non_unique_index(database_name, table_name, primary_key_value, attr_name
         document = { '_id': value, 'key': str(primary_key_value)}
         collection.insert_one(document)
 
-def delete_non_unique_index(database_name, table_name, primary_key_value, attr_name, ref_table, ref_attr, value):
-    client = pymongo.MongoClient("mongodb://localhost:27017/")
-    db = client[database_name]
-    collection = db[f'{table_name}_{attr_name}_foreign_{ref_table}_{ref_attr}']
-    collection.delete_one({ '_id': value, 'key': primary_key_value})
-    document = collection.find_one({'_id': value})
-    if document:
-        values = document['value'].split('#')
-        if primary_key_value in values:
-            values.remove(primary_key_value)
-            if not values:
-                collection.delete_one({'_id': value})
-            else:
-                updated_value = '#'.join(values)
-                collection.update_one({'_id': value}, {'$set': {'value': updated_value}})
-
 def unique_value_exists(database_name, table_name, attr_name, value):
     client = pymongo.MongoClient("mongodb://localhost:27017/")
     db = client[database_name]
     collection = db[f'{table_name}_{attr_name}_unique']
     return list(collection.find({}, {'_id' : value}))
+
+def primary_value_exists(database_name, table_name, value):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    db = client[database_name]
+    collection = db[table_name]
+    print(isinstance(value, int))
+    print(f'VALUE: {value} FOUND: {list(collection.find())}')
+    print(f' MATCHING: {list(collection.find({'_id' : value}))}')
+    return list(collection.find({'_id' : value}))

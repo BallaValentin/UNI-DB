@@ -103,8 +103,6 @@ def insert_into(database_name, table_name, attr_names, value_list):
             except ValueError:
                 return (-1, f'Error at insert into: incorrect datetime value')
             
-    print(f'IN sql.commands: insert_into: attribute_info: {attribute_info}')
-            
     for attr_name, attr_value in zip(attr_names, attr_values):
         if attribute_info[attr_name]['unique']:
             pattern = r'\'[^\']*\''
@@ -112,9 +110,17 @@ def insert_into(database_name, table_name, attr_names, value_list):
                 value = str(attr_value[1:(-1)])
             else:
                 value = str(attr_value)
-            print(f'Gabi: {mongo_manager.unique_value_exists(database_name, table_name, attr_name, value)}')
             if mongo_manager.unique_value_exists(database_name, table_name, attr_name, value):
                 return (1, f'Failed to insert: {attr_name} must be unique')
+        elif attribute_info[attr_name]['primary key']:
+            if(attribute_info[attr_name]['type'] == 'INT'):
+                value = int(attr_value)
+            elif(attribute_info[attr_name]['type'] == 'FLOAT'):
+                value = float(attr_value)
+            else:
+                value = str(attr_value[1:(-1)])
+            if mongo_manager.primary_value_exists(database_name, table_name, value):
+                return (1, f'Failed to insert: {attr_name} primary key must be unique')
          
     primary_key_value = None
 
@@ -187,7 +193,6 @@ def delete_from(database_name, table_name, conditions):
         if mongo_manager.delete_from(database_name, table_name, primary_key_name, conditions):
             return (0, f'Requested values have been succesfully removed from {table_name}')
         else:
-           print('CANNOT BE DELETED')
            return (-1, f'Requested values could not be removed from {table_name}, because it`s still referenced by other tables') 
 
 def use_database(database_name, database_in_use):

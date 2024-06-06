@@ -151,7 +151,7 @@ def parse_delete_from(request, outputs):
         conditions = re.split(r'\s*AND\s*', match.group(2), re.IGNORECASE)
         processed_conditions = []
         for condition in conditions:
-            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*)\s*(=|!=|<>|<|>|<=|>=)\s*(.+)\s*$'
+            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*)\s*(<>|!=|<=|>=|<|>|=)\s*(.+)\s*$'
             match = re.match(pattern, condition, re.IGNORECASE)
             if not match:
                 output = [-8, 'Error at delete from: invalid pattern']
