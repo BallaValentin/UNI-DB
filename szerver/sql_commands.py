@@ -63,6 +63,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
     attr_names, attr_values = zip(*attributes)
     attr_names, attr_values = list(attr_names), list(attr_values)
     attribute_info = {}
+    _, index_file_names, index_files = xml_manager.get_index_files(DATABASES_ROOT, table_name, database_name)
 
     for attr_name, attr_value in zip(attr_names, attr_values):
         if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name)[0]:
@@ -133,34 +134,19 @@ def insert_into(database_name, table_name, attr_names, value_list):
             break
     
     values = []
+    names = []
 
     for attr_name, attr_value in zip(attr_names, attr_values):
         if not attribute_info[attr_name]['primary key']:
             pattern = r'\'[^\']*\''
             if re.match(pattern, attr_value):
                 values.append(str(attr_value[1:(-1)]))
+                names.append(attr_name)
             else:
                 values.append(str(attr_value))
+                names.append(attr_name)
 
-    mongo_manager.insert_into(database_name, table_name, primary_key_value, values)
-
-    for attr_name, attr_value in zip(attr_names, attr_values):
-        if attribute_info[attr_name]['unique']:
-            pattern = r'\'[^\']*\''
-            if re.match(pattern, attr_value):
-                value = str(attr_value[1:(-1)])
-            else:
-                value = str(attr_value)
-            mongo_manager.add_unique_index(database_name, table_name, primary_key_value, attr_name, value)
-        elif attribute_info[attr_name]['foreign key']:
-            pattern = r'\'[^\']*\''
-            if re.match(pattern, attr_value):
-                value = str(attr_value[1:(-1)])
-            else:
-                value = str(attr_value)
-            ref_table = attribute_info[attr_name]['ref table']
-            ref_attr = attribute_info[attr_name]['ref attribute']
-            mongo_manager.add_non_unique_index(database_name, table_name, primary_key_value, attr_name, ref_table, ref_attr, value)
+    mongo_manager.insert_into(database_name, table_name, primary_key_value, names, values, attribute_info)
 
     return (0, f'New values have been succesfully inserted into {table_name}')
 

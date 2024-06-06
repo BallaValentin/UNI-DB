@@ -1,13 +1,28 @@
 import pymongo
 from icecream import ic
 
-def insert_into(database_name, table_name, key_value, attr_values):
+def insert_into(database_name, table_name, primary_key_value, attr_names, attr_values, attribute_info):
     client = pymongo.MongoClient("mongodb://localhost:27017/")
     db = client[database_name]
     collection = db[table_name]
     value = '#'.join(attr_values)
-    document = { '_id': key_value, 'value': value }
+    document = { '_id': primary_key_value, 'value': value }
     collection.insert_one(document)
+
+    for attr_name, attr_value in zip(attr_names, attr_values):
+        if attribute_info[attr_name]['unique']:
+            collection = db[f'{table_name}_{attr_name}_unique']
+            document = { '_id': attr_value, 'key': primary_key_value}
+            collection.insert_one(document)
+        elif attribute_info[attr_name]['foreign key']:
+            collection = db[f'{table_name}_{attr_name}_foreign_{attribute_info[attr_name]['ref table']}_{attribute_info[attr_name]['ref attribute']}']
+            document = collection.find_one({'_id': attr_value}) 
+            if document:
+                updated_value = document['key'] + "#" + str(primary_key_value)
+                collection.update_one({'_id': attr_value}, {'$set': {'key': updated_value}})
+            else:
+                document = { '_id': attr_value, 'key': str(primary_key_value)}
+                collection.insert_one(document)
     ic(collection, document, value, attr_values, db, client)
 
 def delete_from(database_name, table_name, attr_name, conditions):
@@ -73,27 +88,6 @@ def delete_from(database_name, table_name, attr_name, conditions):
         for key in keys_to_delete_by:
             index.delete_one({ 'key': key })
     return 1
-
-def add_unique_index(database_name, table_name, primary_key_value, attr_name, value):
-    client = pymongo.MongoClient("mongodb://localhost:27017/")
-    db = client[database_name]
-    collection = db[f'{table_name}_{attr_name}_unique']
-    document = { '_id': value, 'key': primary_key_value}
-    collection.insert_one(document)
-
-def add_non_unique_index(database_name, table_name, primary_key_value, attr_name, ref_table, ref_attr, value):
-    client = pymongo.MongoClient("mongodb://localhost:27017/")
-    db = client[database_name]
-    collection = db[f'{table_name}_{attr_name}_foreign_{ref_table}_{ref_attr}']
-    document = collection.find_one({'_id': value}) 
-    if document:
-        updated_value = document['key'] + "#" + str(primary_key_value)
-        collection.update_one({'_id': value}, {'$set': {'key': updated_value}})
-        client.close()
-        return True
-    else:
-        document = { '_id': value, 'key': str(primary_key_value)}
-        collection.insert_one(document)
 
 def unique_value_exists(database_name, table_name, attr_name, value):
     client = pymongo.MongoClient("mongodb://localhost:27017/")
