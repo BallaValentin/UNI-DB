@@ -31,6 +31,7 @@ def get_database_display_name(xml_file, database_name):
         return (0, f'Database {database_name} doesn`t exist')
     else:
         display_name = database_element.get('displayName')
+        print(f'DISPLAY NAME: {display_name}')
         return (1, f'Database {database_name} display name is {display_name}', display_name)
     
 ################################################################################
@@ -123,13 +124,18 @@ def get_attr_info(xml_file, attr_name, table_name, database_name):
     primary_key_attr = bool(is_primary_key(xml_file, attr_name_upper, table_name_upper, database_name_upper)[0])
     foreign_key_attr = bool(is_foreign_key(xml_file, attr_name_upper, table_name_upper, database_name_upper)[0])
     unique_key_attr = bool(is_unique_key(xml_file, attr_name_upper, table_name_upper, database_name_upper)[0])
+    foreign_key = root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/foreignKeys/foreignKey[fkAttribute='{}']"
+            .format(database_name_upper, table_name_upper, attr_name_upper))
+    print(f'IN xml.manager.py: get_attr_info: foreign_key: {foreign_key}')
     attr_info = {
         'type' : attr_type, 
         'length' : attr_length, 
         'null' : attr_null, 
         'primary key' : primary_key_attr, 
         'foreign key' : foreign_key_attr, 
-        'unique' : unique_key_attr
+        'unique' : unique_key_attr,
+        'ref table': foreign_key.find("./references/refTable").text if foreign_key else None,
+        'ref attribute': foreign_key.find("./references/refAttribute").text if foreign_key else None,
         }
 
     return (0, attr_info)
@@ -240,6 +246,7 @@ def add_database(xml_file, database_name):
     else:
         new_database = ET.Element('DataBase')
         new_database.set('dataBaseName', database_name_upper)
+        new_database.set('displayName', database_name)
         new_database.append(ET.Element('Tables'))
         root.append(new_database)
         tree.write(xml_file)
@@ -257,6 +264,7 @@ def add_table(xml_file, table_name, database_name):
     else:
         new_table = ET.Element('Table')
         new_table.set('tableName', table_name_upper)
+        new_table.set('displayName', table_name)
         file_name = table_name_upper + '.kv'
         new_table.set('fileName', file_name)
         row_length = '0'
