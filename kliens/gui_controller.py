@@ -44,18 +44,18 @@ def new_query(input_code):
         input_code.delete('1.0', 'end')
 
 def save_query(input_code, output):
-    file_path = filedialog.asksaveasfilename(defaultextension='.txt', filetypes=[('Text files', '*.txt'), ('All files', '*.*')])
+    file_path = filedialog.asksaveasfilename(defaultextension='.sql', filetypes=[('SQL files', '*.sql'), ('All files', '*.*')])
     if file_path:
         try:
             with open(file_path, 'w') as file:
                 text_content = input_code.get('1.0', tk.END)
                 file.write(text_content)
-            concat_output(output, f'The query has been succesfully saved in this file: {file_path}')
+            concat_output(output, f'The query has been successfully saved in this file: {file_path}')
         except Exception as e:
-            concat_output(output, f'An error occured durin saving query: {str(e)}')
+            concat_output(output, f'An error occurred during saving query: {str(e)}')
 
 def load_query(input_code, output):
-    file_path = filedialog.askopenfilename(filetypes=[("Text files", "*.txt"), ("All files", "*.*")])
+    file_path = filedialog.askopenfilename(filetypes=[("SQL files", "*.sql"), ("All files", "*.*")])
     if file_path:
         try:
             with open(file_path, "r") as file:
@@ -63,7 +63,7 @@ def load_query(input_code, output):
             input_code.delete('1.0', 'end')
             input_code.insert('1.0', text_content)
         except Exception as e:
-            concat_output(output, f'An error occured during loading query: {str(e)}')
+            concat_output(output, f'An error occurred during loading query: {str(e)}')
 
 def show_details_table(show_table_detail_tree, tree_view, icons, output_info):
     curItem = tree_view.focus()
