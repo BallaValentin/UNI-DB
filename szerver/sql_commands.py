@@ -312,9 +312,14 @@ def check_conditions(record, conditions):
 def process_raw_data(entries, attributes, all_attributes, primary_key, table_name):
     processed_data = []
     current_attributes = sorted([attr_name for attr_name, alias in all_attributes[table_name].items() if alias != '_id'])
+    labeled_attributes = {}
+    for i in range(len(current_attributes)):
+        for j in range(len(attributes)):
+            if current_attributes[i] == attributes[j]:
+                labeled_attributes[current_attributes[i]] = j
     for entry in entries:
         values = entry['value'].split('#')
-        record = {current_attributes[i]: values[i] for i in range(len(current_attributes))}
+        record = {current_attributes[i]: values[labeled_attributes[current_attributes[i]]] for i in range(len(current_attributes))}
         if primary_key.upper() in all_attributes[table_name].keys():
             record[primary_key] = entry['_id']
         processed_data.append(record)
