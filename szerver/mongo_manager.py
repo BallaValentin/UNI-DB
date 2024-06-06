@@ -37,16 +37,16 @@ def insert_into(database_name, table_name, primary_key_value, attr_names, attr_v
         else:
             document = { '_id': attr_value, 'key': str(primary_key_value)}
             collection.insert_one(document)
-    ic(collection, document, value, attr_values, db, client)
+    # ic(collection, document, value, attr_values, db, client)
 
 def delete_from(database_name, table_name, primary_key_name, conditions, attr_names, attribute_info, index_file_names, index_files):
-    print(conditions)
+    # print(conditions)
     client = pymongo.MongoClient("mongodb://localhost:27017/")
     db = client[database_name]
     collection = db[table_name]
     filter = {}
     filter2 = {}
-    print(conditions)
+    # print(conditions)
     for condition in conditions:
         if condition[0] not in filter:
             filter[condition[0]] = {}
