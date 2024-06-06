@@ -171,6 +171,71 @@ def parse_delete_from(request, outputs):
         output = ['delete from', table_name, processed_conditions]
         outputs.append(output)
 
+def parse_select_from(request, outputs):
+    operators = {
+        '=': '$eq',
+        '<': '$lt',
+        '>': '$gt',
+        '<>': '$ne',
+        '!=': '$ne',
+        '<=': '$lte',
+        '>=': '$gte',
+        'not': '$not'
+    }
+    
+    # Updated pattern to handle table aliases
+    pattern = r'^\s*SELECT\s+(.*)\s+FROM\s+([a-zA-Z]\w*)(?:\s+AS\s+([a-zA-Z]\w*))?(?:\s+WHERE\s+(.*))?\s*$'
+    match = re.match(pattern, request, re.IGNORECASE)
+    
+    if not match:
+        output = [-8, 'Error at select: invalid pattern']
+        outputs.append(output)
+        return
+
+    select_clause = match.group(1).strip()
+    table_name = match.group(2).strip()
+    table_alias = match.group(3).strip() if match.group(3) else None
+    where_clause = match.group(4)
+
+    if select_clause == '*':
+        attributes = ['*']
+    else:
+        attributes = []
+        attr_pattern = r'^\s*([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)(?:\s+AS\s+([a-zA-Z]\w*))?\s*$'
+        for attr in select_clause.split(','):
+            attr_match = re.match(attr_pattern, attr.strip(), re.IGNORECASE)
+            if attr_match:
+                attr_name = attr_match.group(1)
+                attr_alias = attr_match.group(2) if attr_match.group(2) else attr_name
+                attributes.append((attr_name, attr_alias))
+            else:
+                output = [-8, f'Error at select: invalid attribute pattern "{attr.strip()}"']
+                outputs.append(output)
+                return
+
+    processed_conditions = []
+    
+    if where_clause:
+        conditions = re.split(r'\s+AND\s+', where_clause, flags=re.IGNORECASE)
+        for condition in conditions:
+            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(=|!=|<>|<|>|<=|>=)\s*(.+)\s*$'
+            match = re.match(pattern, condition.strip(), re.IGNORECASE)
+            if not match:
+                output = [-8, f'Error at select: invalid condition pattern "{condition}"']
+                outputs.append(output)
+                return
+            negation = match.group(1).lower() if match.group(1) else None
+            attr_name = match.group(2)
+            operator = operators[match.group(3)]
+            value = match.group(4).strip().strip("'")
+            if negation:
+                negation = re.sub(r'\s+$', '', negation)
+                processed_conditions.append((attr_name, operators[negation], operator, value))
+            else:
+                processed_conditions.append((attr_name, operator, value))
+    
+    output = ['select from', (table_name, table_alias), attributes, processed_conditions]
+    outputs.append(output)
 
 def handle_invalid_request(outputs):
     output = [-100, 'Error: invalid request']
@@ -197,6 +262,8 @@ def handle_request(request, outputs):
         parse_insert_into(request, outputs)
     elif re.match(r'^\s*DELETE\s+FROM\s+', request, re.IGNORECASE):
         parse_delete_from(request, outputs)
+    elif re.match(r'^\s*SELECT\s+(.*)\s+FROM\s+', request, re.IGNORECASE):
+        parse_select_from(request, outputs)
     else:
         handle_invalid_request(outputs)
 

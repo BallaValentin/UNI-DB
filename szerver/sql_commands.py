@@ -186,7 +186,7 @@ def use_database(database_name, database_in_use):
         return (0, f'Database {database_in_use} stayed the same: {database_name}', 'use database', database_display_name)
     return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
 
-def select_from(database_name, table_name, conditions):
+def select_from(database_name, table_name, table_alias, attributes, conditions):
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
     if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:

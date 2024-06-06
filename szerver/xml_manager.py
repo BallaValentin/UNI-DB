@@ -56,8 +56,31 @@ def get_table_attributes(xml_file, table_name, database_name):
     attributes = []
     for attr in root.findall("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/Structure/Attribute"
                              .format(database_name.upper(), table_name.upper())):
-        attributes.append(attr.get('attributeName'))
+        attributes.append(str(attr.get('attributeName')))
     return (0, attributes)
+
+################################################################################ 
+def get_table_primary_key(xml_file, table_name, database_name):
+    table_name_upper = table_name.upper()
+    database_name_upper = database_name.upper()
+    root, _ = xml_init(xml_file)
+
+    # Ellenőrzi, hogy létezik-e az adatbázis
+    if not database_exists(xml_file, database_name_upper)[0]:
+        return (-1, f'Database {database_name_upper} doesn`t exist')
+    
+    # Ellenőrzi, hogy létezik-e a tábla
+    if not table_exists(xml_file, table_name_upper, database_name_upper)[0]:
+        return (-1, f'Table {table_name_upper} doesn`t exist')
+    
+    # Keresd meg a tábla elsődleges kulcsát a <primaryKey> elem belsejében
+    primary_key_element = root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']/primaryKey/pkAttribute"
+                                    .format(database_name_upper, table_name_upper))
+    if primary_key_element is None:
+        return (1, f'Table {table_name_upper} does not have a primary key')
+    
+    primary_key_name = primary_key_element.text
+    return (0, primary_key_name) 
 
 ################################################################################    
 def attribute_exists(xml_file, attr_name, table_name, database_name):

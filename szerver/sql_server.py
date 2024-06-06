@@ -28,6 +28,8 @@ def process_message(message_from_client):
             response.append(sql_commands.insert_into(database_in_use, processed_message[1], processed_message[2], processed_message[3]))
         elif processed_message[0] == 'delete from':
             response.append(sql_commands.delete_from(database_in_use, processed_message[1], processed_message[2]))
+        elif processed_message[0] == 'select from':
+            response.append(sql_commands.select_from(database_in_use, processed_message[1], processed_message[2]))
         elif processed_message[0] == 'use database':
             sql_response = sql_commands.use_database(processed_message[1], database_in_use)
             if sql_response[0] == 0:

@@ -41,3 +41,9 @@ def unique_value_exists(database_name, table_name, attr_name, value):
     db = client[database_name]
     collection = db[f'{table_name}_{attr_name}_unique']
     return list(collection.find({}, {'_id' : value}))
+
+def select_star_from(database_name, table_name):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    db = client[database_name]
+    collection = db[table_name]
+    return list(collection.find({}))
