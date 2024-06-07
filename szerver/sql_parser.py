@@ -225,7 +225,7 @@ def parse_select_from(request, outputs):
     if where_clause:
         conditions = re.split(r'\s+AND\s+', where_clause, flags=re.IGNORECASE)
         for condition in conditions:
-            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(=|!=|<>|<|>|<=|>=)\s*(.+)\s*$'
+            pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(<>|>=|<=|!=|=|<|>)\s*(.+)\s*$'
             match = re.match(pattern, condition.strip(), flags=re.IGNORECASE)
             if not match:
                 output = [-8, f'Error at select: invalid condition pattern "{condition}"']

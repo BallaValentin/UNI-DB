@@ -189,12 +189,9 @@ def delete_from(database_name, table_name, conditions):
            return (-1, f'Requested values could not be removed from {table_name}, because it`s still referenced by other tables') 
 
 def use_database(database_name, database_in_use):
-    print(f'USE DATABASE {database_name}')
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
     database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)[2]
-    print(f'DATABASE DISPLAY NAME {database_display_name}')
-    print(database_in_use, database_name)
     if database_in_use is None:
         return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
     if database_in_use.upper() == database_name.upper():
@@ -293,19 +290,24 @@ def check_conditions(record, conditions):
         # ic(condition)
         attr_name, operator, value = condition
         attr_name = attr_name.upper()
-        if operator == '$eq' and not record[attr_name] == value:
+        check = 0
+        if type(value) == type(1.0):
+            check = float(record[attr_name])
+        elif type(value) == type(int(1)):
+            check = int(record[attr_name])
+        if operator == '$eq' and not check == value:
             return False
-        elif operator == '$lt' and not record[attr_name] < value:
+        elif operator == '$lt' and not check < value:
             return False
-        elif operator == '$gt' and not record[attr_name] > value:
+        elif operator == '$gt' and not check > value:
             return False
-        elif operator == '$ne' and not record[attr_name] != value:
+        elif operator == '$ne' and not check != value:
             return False
-        elif operator == '$lte' and not record[attr_name] <= value:
+        elif operator == '$lte' and not check <= value:
             return False
-        elif operator == '$attr_name' and not record[attr_name] >= value:
+        elif operator == '$gte' and not check >= value:
             return False
-        elif operator == '$not' and record[attr_name] == value:
+        elif operator == '$not' and check == value:
             return False
     return True
 
@@ -415,5 +417,5 @@ def select_from(database_name, table_name, table_alias, attributes, conditions, 
         if table in processed_conditions.keys():
             processed_data[table] = process_and_save_data(processed_data[table], processed_conditions[table])
         # ic(processed_data)
-
-    return (200, (current_attributes ,processed_data))
+    primary_key = get_table_primary_key(table_name, database_name)
+    return (200, (current_attributes ,processed_data, primary_key))

@@ -103,8 +103,8 @@ def show_details_table(show_table_detail_tree, tree_view, icons, output_info):
             print('Error in detailing the table')
             return 0
         
-    if str(selectedItem['image'][0]) == str(icons['database']):
-        print('it is a database')
+    # if str(selectedItem['image'][0]) == str(icons['database']):
+    #     print('it is a database')
 
 def show_select_result_from_tree_view_click(show_select_from_tree, tree_view, icons, output_info):
     curItem = tree_view.focus()
@@ -121,7 +121,8 @@ def show_select_result_from_tree_view_click(show_select_from_tree, tree_view, ic
     
     table_info = select_result[0]
     table_name = list(table_info.keys())[0]
-
+    
+    key = select_result[2]
     primary_key = ''
 
     for attr_name, alias in table_info[table_name].items():
@@ -146,7 +147,7 @@ def show_select_result_from_tree_view_click(show_select_from_tree, tree_view, ic
 
     for i, row in enumerate(data_rows[table_name]):
         values = [row[column_name] for column_name in column_names]
-        show_select_from_tree.insert('', 'end', text=f'[{i}] <---> [{primary_key}]', values=values)
+        show_select_from_tree.insert('', 'end', text=f'[{i}] <---> [{key}]', values=values)
 
     return 1
 
@@ -167,6 +168,7 @@ def show_select_result_from_select_from_query(show_select_from_tree, select_resu
             break
     data_rows = select_result[1]
 
+    key = select_result[2]
     show_select_from_tree.delete(*show_select_from_tree.get_children())
 
     column_names = list(table_info[table_name].values())
@@ -181,7 +183,7 @@ def show_select_result_from_select_from_query(show_select_from_tree, select_resu
 
     for i, row in enumerate(data_rows[table_name]):
         values = [row[column_name] for column_name in column_names]
-        show_select_from_tree.insert('', 'end', text=f'[{i}] <---> [{primary_key}]', values=values)
+        show_select_from_tree.insert('', 'end', text=f'[{i}] <---> [{key}]', values=values)
 
     return 1
 
