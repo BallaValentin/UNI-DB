@@ -39,7 +39,7 @@ def insert_into(database_name, table_name, primary_key_value, attr_names, attr_v
             collection.insert_one(document)
     # ic(collection, document, value, attr_values, db, client)
 
-def delete_from(database_name, table_name, primary_key_name, conditions, attr_names, attribute_info, index_file_names, index_files):
+def delete_from(database_name, table_name, conditions, primary_key_name, index_file_names, index_files):
     client = pymongo.MongoClient("mongodb://localhost:27017/")
     db = client[database_name]
     collection = db[table_name]
@@ -64,7 +64,7 @@ def delete_from(database_name, table_name, primary_key_name, conditions, attr_na
         keys_to_delete_by.append(str(document['_id']))
 
     collection_names = db.list_collection_names()
-    collection_names = [collection_name for attr_name, collection_name in zip(attr_names, collection_names) if collection_name.endswith(f'_foreign_{table_name.upper()}_{attr_name.upper()}')]
+    collection_names = [collection_name for collection_name in collection_names if collection_name.endswith(f'_foreign_{table_name.upper()}_{primary_key_name.upper()}')]
     for collection_name in collection_names:
          ref_collection = db[collection_name]
          for document in ref_collection.find():
@@ -132,3 +132,16 @@ def primary_value_exists(database_name, table_name, value):
     db = client[database_name]
     collection = db[table_name]
     return list(collection.find({'_id' : value}))
+
+def drop_database(database_name):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    client.drop_database(database_name)
+
+def drop_table(database_name, table_name):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    db = client[database_name]
+    db.drop_collection(table_name)
+    collection_names = db.list_collection_names()
+    collection_names = [collection_name for collection_name in collection_names if collection_name.startswith(table_name)]
+    for collection_name in collection_names:
+        db.drop_collection(collection_name)

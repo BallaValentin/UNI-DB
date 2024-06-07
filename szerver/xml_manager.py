@@ -33,6 +33,19 @@ def get_database_display_name(xml_file, database_name):
         display_name = database_element.get('displayName')
         return (1, f'Database {database_name} display name is {display_name}', display_name)
     
+
+################################################################################
+def get_table_display_name(xml_file, table_name, database_name):
+    root, _ = xml_init(xml_file)
+    table_element = root.find("./DataBase[@dataBaseName='{}']/Tables/Table[@tableName='{}']"
+                                 .format(database_name.upper(), table_name.upper()))
+    if table_element is None:
+        return (0, f'Table {table_name} doesn`t exist')
+    else:
+        display_name = table_element.get('displayName')
+        # print(f'DISPLAY NAME: {display_name}')
+        return (1, f'Table {table_name} display name is {display_name}', display_name)
+    
 ################################################################################
 def table_exists(xml_file, table_name, database_name):
     table_name_upper = table_name.upper()
@@ -119,6 +132,7 @@ def get_attr_info(xml_file, attr_name, table_name, database_name):
                            .format(database_name_upper, table_name_upper, attr_name_upper))
     attr_type = table_attr.get('type')
     attr_length = table_attr.get('length')
+    attr_display_name = table_attr.get('displayName')
     attr_null = True if table_attr.get('isnull') == '1' else False
     primary_key_attr = bool(is_primary_key(xml_file, attr_name_upper, table_name_upper, database_name_upper)[0])
     foreign_key_attr = bool(is_foreign_key(xml_file, attr_name_upper, table_name_upper, database_name_upper)[0])
@@ -127,6 +141,7 @@ def get_attr_info(xml_file, attr_name, table_name, database_name):
             .format(database_name_upper, table_name_upper, attr_name_upper))
     # print(f'IN xml.manager.py: get_attr_info: foreign_key: {foreign_key}')
     attr_info = {
+        'display name' : attr_display_name,
         'type' : attr_type, 
         'length' : attr_length, 
         'null' : attr_null, 
@@ -294,6 +309,7 @@ def add_attribute(xml_file, attr_name, table_name, database_name, parameters):
                         .format(database_name_upper, table_name_upper)).get('rowLength'))
         new_attribute = ET.Element('Attribute')
         new_attribute.set('attributeName', attr_name_upper)
+        new_attribute.set('displayName', attr_name)
         new_attribute.set('type', parameters[0].upper())
         if(parameters[0].upper() == 'VARCHAR'):
             new_attribute.set('length', parameters[1])

@@ -10,7 +10,6 @@ def process_message(message_from_client):
     global database_in_use
     processed_message = 0
     processed_messages = sql_parser.parse_text(message_from_client)
-    # ic(processed_messages)
     response = []
     for processed_message in processed_messages:
         if processed_message[0] == 'create database':
@@ -36,7 +35,6 @@ def process_message(message_from_client):
             response.append(sql_response)
             
         else:
-            print('Not implemented', processed_message[1])
             response.append((-2, 'The command is not implemented yet'))
     return response
 

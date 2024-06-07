@@ -187,22 +187,25 @@ def parse_select_from(request, outputs):
     }
     
     # Updated pattern to handle table aliases
-    pattern = r'^\s*SELECT\s+(.*)\s+FROM\s+([a-zA-Z]\w*)(?:\s+AS\s+([a-zA-Z]\w*))?(?:\s+WHERE\s+(.*))?\s*$'
-    match = re.match(pattern, request, flags=re.IGNORECASE)
+    # pattern = r'^\s*SELECT\s+(?P<attributes>.*)\s+FROM\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*$'
+    pattern = r'^(?P<SELECT>SELECT)\s+(?P<attributes>.*?)\s+(?P<FROM>FROM)\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?P<JOIN>(?:(?:\s+INNER\s+JOIN\s+[a-zA-Z]\w*(?:\s+AS\s+[a-zA-Z]\w*)?(?:\s+ON\s+[^;]+)?)+))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*;?$'
+    match = re.match(pattern, request, re.IGNORECASE | re.VERBOSE)
     
     if not match:
         output = [-8, 'Error at select: invalid pattern']
         outputs.append(output)
         return
 
-    select_clause = match.group(1).strip()
-    table_name = match.group(2).strip()
-    table_alias = match.group(3).strip() if match.group(3) else None
-    if(match.group(3)):
+    select_clause = match.group('attributes').strip()
+    table_name = match.group('table').strip()
+    table_alias = match.group('alias').strip() if match.group('alias') else None
+    if(match.group('alias')):
         aliases[table_alias] = table_name
     else:
         aliases[table_name] = table_name
-    where_clause = match.group(4)
+
+    join_clause = match.group('JOIN')
+    where_clause = match.group('conditions')
 
     if select_clause == '*':
         attributes = ['*']
@@ -210,7 +213,7 @@ def parse_select_from(request, outputs):
         attributes = []
         attr_pattern = r'^\s*([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)(?:\s+AS\s+([a-zA-Z]\w*))?\s*$'
         for attr in select_clause.split(','):
-            attr_match = re.match(attr_pattern, attr.strip(), flags=re.IGNORECASE)
+            attr_match = re.match(attr_pattern, attr.strip(), re.IGNORECASE)
             if attr_match:
                 attr_name = attr_match.group(1)
                 attr_alias = attr_match.group(2) if attr_match.group(2) else attr_name
@@ -240,8 +243,55 @@ def parse_select_from(request, outputs):
                 processed_conditions.append((attr_name, operators[negation], operator, value))
             else:
                 processed_conditions.append((attr_name, operator, value))
-    
-    output = ['select from', (table_name, table_alias), attributes, processed_conditions, aliases]
+    number_of_joins = { 'number of joins' : 0 }
+    table_joins = None
+    if join_clause:
+        table_joins = {}
+        joins_string = ''.join(join_clause)
+        joins = re.split(r'\s+INNER\s+JOIN\s+', joins_string)[1:]
+        number_of_joins = { 'number of joins' : len(joins) }
+        join_pattern = r'(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?\s+ON\s+(?P<condition>.*)'
+        i = 0
+        for join in joins:
+            i += 1
+            table_joins[i] = {}
+            processed_join_conditions = []
+            # ic(join)
+            match = re.match(join_pattern, join)
+            if not match:
+                output = [-8, f'Error at select: invalid join pattern "{join}"']
+                outputs.append(output)
+                return
+            table_name = match.group('table')
+            table_alias = match.group('alias')
+            table_joins[i]['table'] = table_name
+            table_joins[i]['alias'] = table_alias
+            if(match.group('alias')):
+                aliases[table_alias] = table_name
+            else:
+                aliases[table_name] = table_name
+            conditions_clause = match.group('condition')
+            # ic(table_name, table_alias, conditions_clause)
+            conditions = re.split(r'\s+AND\s+', conditions_clause, flags=re.IGNORECASE)
+            for condition in conditions:
+                pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(<>|>=|<=|!=|=|<|>)\s*(.+)\s*$'
+                match = re.match(pattern, condition.strip(), re.IGNORECASE)
+                if not match:
+                    output = [-8, f'Error at select: invalid join condition pattern "{condition}"']
+                    outputs.append(output)
+                    return
+                negation = match.group(1).lower() if match.group(1) else None
+                attr_name = match.group(2)
+                operator = operators[match.group(3)]
+                value = match.group(4).strip().strip("'")
+                if negation:
+                    negation = re.sub(r'\s+$', '', negation)
+                    processed_join_conditions.append((attr_name, operators[negation], operator, value))
+                else:
+                    processed_join_conditions.append((attr_name, operator, value))
+            table_joins[i]['conditions'] = processed_join_conditions
+
+    output = ['select from', (table_name, table_alias), attributes, processed_conditions, aliases, number_of_joins, table_joins ]
     outputs.append(output)
 
 def handle_invalid_request(outputs):

@@ -32,25 +32,32 @@ def create_index(database_name, index_name, ref_table_name, ref_attributes):
     return xml_manager.add_index(DATABASES_ROOT, index_name, database_name, ref_table_name, ref_attributes)
 
 def drop_database(database_name):
+    _, _, database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)
+    mongo_manager.drop_database(database_display_name)
     return xml_manager.remove_database(DATABASES_ROOT, database_name)
 
 def drop_table(database_name, table_name):
-    return xml_manager.remove_table(DATABASES_ROOT, table_name, database_name)
+    _, _, table_display_name = xml_manager.get_table_display_name(DATABASES_ROOT, table_name, database_name)
+    _, _, database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)
+    status_code, message = xml_manager.remove_table(DATABASES_ROOT, table_name, database_name)
+    if status_code == 0:
+        mongo_manager.drop_table(database_display_name, table_display_name)
+    return (status_code, message)
 
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
 
 def get_table_attributes(table_name, database_name):
     table_attributes = xml_manager.get_table_attributes(DATABASES_ROOT, table_name, database_name)
-    ic('Detailing: ',table_attributes)
+    # ic('Detailing: ',table_attributes)
     if table_attributes[0]:
         return table_attributes
     table_attributes_detailed = []
     for attr_name in table_attributes[1]:
-        ic('curr: ', attr_name)
+        # ic('curr: ', attr_name)
         attr_info = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
         table_attributes_detailed.append((attr_name, attr_info))
-        ic('current:', table_attributes_detailed)
+        # ic('current:', table_attributes_detailed)
     return table_attributes_detailed
 
 def insert_into(database_name, table_name, attr_names, value_list):
@@ -65,6 +72,8 @@ def insert_into(database_name, table_name, attr_names, value_list):
     attr_names, attr_values = zip(*attributes)
     attr_names, attr_values = list(attr_names), list(attr_values)
     attribute_info = {}
+    _, _, table_display_name = xml_manager.get_table_display_name(DATABASES_ROOT, table_name, database_name)
+    _, _, database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)
     _, index_file_names, index_files = xml_manager.get_index_files(DATABASES_ROOT, table_name, database_name)
 
     for attr_name, attr_value in zip(attr_names, attr_values):
@@ -148,7 +157,7 @@ def insert_into(database_name, table_name, attr_names, value_list):
                 values.append(str(attr_value))
                 names.append(attr_name)
 
-    mongo_manager.insert_into(database_name, table_name, primary_key_value, names, values, attribute_info, index_file_names, index_files)
+    mongo_manager.insert_into(database_display_name, table_display_name, primary_key_value, names, values, attribute_info, index_file_names, index_files)
 
     return (0, f'New values have been succesfully inserted into {table_name}')
 
@@ -157,17 +166,15 @@ def delete_from(database_name, table_name, conditions):
         return (-1, f'Database {database_name} doesn`t exist')
     if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
         return (-1, f'Table {table_name} doesn`t exist')
+    _, _, table_display_name = xml_manager.get_table_display_name(DATABASES_ROOT, table_name, database_name)
+    _, _, database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)
     _, index_file_names, index_files = xml_manager.get_index_files(DATABASES_ROOT, table_name, database_name)
     primary_key_name = None
-    attr_names = []
-    attribute_info = {}
     for i in range (len(conditions)):
         attr_name = conditions[i][0]
         if not xml_manager.attribute_exists(DATABASES_ROOT, attr_name, table_name, database_name):
             return (-1, f'{attr_name} not an attribute of {table_name}')
         (_, attr_info) = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
-        attribute_info[attr_name] = attr_info
-        attr_names.append(attr_name)
         if(attr_info['type'] == 'INT'):
             tmp = list(conditions[i])
             tmp[-1] = int(conditions[i][-1])
@@ -181,9 +188,8 @@ def delete_from(database_name, table_name, conditions):
             tmp = list(conditions[i])
             tmp[0] = '_id'
             conditions[i] = tuple(tmp)
-    attr_names = sorted(attr_names)
     if primary_key_name:
-        if mongo_manager.delete_from(database_name, table_name, primary_key_name, conditions, attr_names, attribute_info, index_file_names, index_files):
+        if mongo_manager.delete_from(database_display_name, table_display_name, conditions, primary_key_name, index_file_names, index_files):
             return (0, f'Requested values have been succesfully removed from {table_name}')
         else:
            return (-1, f'Requested values could not be removed from {table_name}, because it`s still referenced by other tables') 
@@ -270,16 +276,20 @@ def get_table_primary_key(table_name, database_name):
 
 
 def get_all_info_table(table_name, database_name):
+    _, _, table_display_name = xml_manager.get_table_display_name(DATABASES_ROOT, table_name, database_name)
+    _, _, database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)
     attributes_star = sorted(get_table_attributes_without_primary_key(table_name, database_name))
     attributes_star = list(zip([table_name for _ in range(len(attributes_star))], attributes_star, attributes_star))
     primary_key = get_table_primary_key(table_name, database_name)
-    entries = mongo_manager.select_star_from(database_name, table_name)
+    entries = mongo_manager.select_star_from(database_display_name, table_display_name)
     return [attributes_star, primary_key, entries]
 
 def get_info_table(table_name, database_name):
+    _, _, table_display_name = xml_manager.get_table_display_name(DATABASES_ROOT, table_name, database_name)
+    _, _, database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)
     attributes = sorted(get_table_attributes_without_primary_key(table_name, database_name))
     primary_key = get_table_primary_key(table_name, database_name)
-    entries = mongo_manager.select_star_from(database_name, table_name)
+    entries = mongo_manager.select_star_from(database_display_name, table_display_name)
 
     return (0, [attributes, primary_key, entries])
 
@@ -340,12 +350,14 @@ def process_and_save_data(data, conditions):
     with open(temp_file_name, 'r') as file:
         for line in file:
             record = eval(line.strip())
+            # print(f'RECORD: {record}\n CONDITIONS: {conditions}')
             if check_conditions(record, conditions):
                 processed_data.append(record)
     os.remove(temp_file_name)
     return processed_data
 
 def select_from(database_name, table_name, table_alias, attributes, conditions, table_aliases):
+    # print(f'TABLE NAME {table_name}\nTABLE ALIAS: {table_alias}\nTABLE ATTRIBUTES: {attributes}\nTABLE CONDITIONS: {conditions}')
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
     if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
