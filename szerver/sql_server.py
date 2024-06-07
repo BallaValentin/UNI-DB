@@ -43,11 +43,18 @@ def handle_get_request(message):
         return database_in_use
     elif message == 'tree view':
         return sql_commands.get_treeview()
-    elif len(message) > 1 and message[0] == 'table details':
-        if database_in_use:
-            return (0, sql_commands.get_table_attributes(message[1], database_in_use))
-        else:
-            return (-1, f'No database is selected in getting the attributes of the table {message[1]}')
+    elif not database_in_use:
+        return (1, 'No database in use')
+    elif message == 'database tables':
+        return sql_commands.get_database_tables(database_in_use)
+    elif len(message) > 1:
+        if message[0] == 'table details':
+            if database_in_use:
+                return (0, sql_commands.get_table_attributes(message[1], database_in_use))
+            else:
+                return (-1, f'No database is selected in getting the attributes of the table {message[1]}')
+        elif message[0] == 'table primary key':
+            return (0, sql_commands.get_table_primary_key(message[1], database_in_use))
                 
 
 def main():

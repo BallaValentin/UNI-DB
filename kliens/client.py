@@ -49,6 +49,19 @@ def get_tree_view():
 def get_table_attributes(table_name):
     return get_info(('table details', table_name))
 
+def get_table_attributes_names(table_name):
+    attributes = get_table_attributes(table_name)
+    if attributes[0]:
+        return attributes
+    return (0, [attribute[1][1]['display name'] for attribute in attributes[1]])
+
+def get_table_primary_key(table_name):
+    return get_info(('table primary key', table_name))
+
+def get_database_tables():
+    return get_info('database tables')
+
+
 def get_select_from(table_name):
     query = f'SELECT * FROM {table_name};'
     return send_message(query)

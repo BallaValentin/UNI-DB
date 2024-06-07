@@ -47,6 +47,9 @@ def drop_table(database_name, table_name):
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
 
+def get_database_tables(database_name):
+    return xml_manager.get_database_tables(DATABASES_ROOT, database_name)
+
 def get_table_attributes(table_name, database_name):
     table_attributes = xml_manager.get_table_attributes(DATABASES_ROOT, table_name, database_name)
     # ic('Detailing: ',table_attributes)

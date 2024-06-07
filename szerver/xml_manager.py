@@ -31,6 +31,7 @@ def get_database_display_name(xml_file, database_name):
         return (0, f'Database {database_name} doesn`t exist')
     else:
         display_name = database_element.get('displayName')
+        # print(f'DISPLAY NAME: {display_name}')
         return (1, f'Database {database_name} display name is {display_name}', display_name)
     
 
@@ -558,4 +559,16 @@ def get_treeview(xml_file):
             for table in tables.findall("Table"):
                 tables_list.append(table.get('displayName'))
         database_dict[database_name] = tables_list
+    # print(database_dict)
     return database_dict
+
+################################################################################
+def get_database_tables(xml_file, database_name):
+    root, _ = xml_init(xml_file)
+    if not database_exists(xml_file, database_name)[0]:
+        return (-1, database_exists(xml_file, database_name)[1])
+    tables = []
+    for table_name in root.findall("./DataBase[@dataBaseName='{}']/Tables/Table"
+                             .format(database_name.upper())):
+        tables.append(str(table_name.get('displayName')))
+    return (0, tables)

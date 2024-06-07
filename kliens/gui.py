@@ -206,6 +206,12 @@ def send_command():
     cl.process_response(responses, output_info, label_current_database, show_select_from_tree, show_select_from)
     cl.update_current_database(label_current_database)
     cl.update_tree_view(tree_view, icons)
+
+def send_query(query):
+    responses =  cl.send_message(query)
+    cl.process_response(responses, output_info, label_current_database, show_select_from_tree, show_select_from)
+    cl.update_current_database(label_current_database)
+    cl.update_tree_view(tree_view, icons)
     
 
 # # # # # # # # # # # # # # # # # # # # # # RUN COMMAND BUTTON # # # # # # # # # # # # # # # # # # # # # #
@@ -567,6 +573,10 @@ INSERT INTO TermekUzletben (TermekID, UzletID, TUID) VALUES (10, 5, 10);
 
 cl.refresh_current_database_and_tree_view(label_current_database, tree_view, icons)
 
+delete_from_table_name = tk.StringVar()
+insert_into_table_name = tk.StringVar()
+delete_from_wheres = []
+
 def setup_ui(root):
     # Create buttons
     btn_frame = tk.Frame(root)
@@ -586,20 +596,43 @@ def setup_ui(root):
     dynamic_frame = tk.Frame(root)
     dynamic_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
+def validate_numeric(P):
+    if P.isdigit() or P == "":
+        return True
+    else:
+        return False
+
+def create_numeric_entry(parent):
+    vcmd = (parent.register(validate_numeric), '%P')
+    numeric_entry = tk.Entry(parent, validate='key', validatecommand=vcmd)
+    return numeric_entry
+
+
 def clear_dynamic_frame():
     for widget in dynamic_frame.winfo_children():
         widget.destroy()
 
 def create_delete_from_ui():
     clear_dynamic_frame()
-    
+
+    def delete_from_table_name_update(event):
+        table_name = delete_from_table_name.get()
+        p_key = cl.get_table_primary_key(table_name)
+        # for where in delete_from_wheres:
+        #     where.delete(0, tk.END)
+        #     where.insert(0, p_key)
+        for widget in delete_where_frame.winfo_children():
+            if isinstance(widget, tk.Entry) and widget.grid_info()['column'] == 2:
+                widget.delete(0, tk.END)
+                widget.insert(0, p_key)
+
     tk.Label(dynamic_frame, text="DELETE FROM").grid(row=0, column=0, padx=5, pady=5)
     
-    delete_table_listbox = tk.Listbox(dynamic_frame)
-    delete_table_listbox.grid(row=0, column=1, padx=5, pady=5)
-    for table in tables:
-        delete_table_listbox.insert(tk.END, table)
-    
+    delete_table_combobox = ttk.Combobox(dynamic_frame, textvariable=delete_from_table_name)
+    delete_table_combobox.grid(row=0, column=1, padx=5, pady=5)
+    delete_table_combobox['values'] = cl.get_database_tables()[1]
+    delete_table_combobox.bind("<<ComboboxSelected>>", delete_from_table_name_update)
+
     tk.Label(dynamic_frame, text="WHERE").grid(row=1, column=0, padx=5, pady=5)
     
     delete_where_frame = tk.Frame(dynamic_frame)
@@ -610,94 +643,145 @@ def create_delete_from_ui():
     add_condition_btn = tk.Button(dynamic_frame, text="+ condition", command=lambda: add_condition_row(delete_where_frame))
     add_condition_btn.grid(row=2, column=1, padx=5, pady=5)
     
-    generate_delete_btn = tk.Button(dynamic_frame, text="Generate DELETE Command", command=lambda: generate_delete_command(delete_table_listbox, delete_where_frame))
-    generate_delete_btn.grid(row=3, column=1, padx=5, pady=5)
+    remove_condition_btn = tk.Button(dynamic_frame, text="- condition", command=lambda: remove_condition_row(delete_where_frame))
+    remove_condition_btn.grid(row=3, column=1, padx=5, pady=5)
+    
+    generate_delete_btn = tk.Button(dynamic_frame, text="Generate DELETE Command", command=lambda: generate_delete_command(delete_where_frame))
+    generate_delete_btn.grid(row=4, column=1, padx=5, pady=5)
+    run_delete_btn = tk.Button(dynamic_frame, text="Run DELETE Command", command=lambda: run_delete_command(delete_where_frame))
+    run_delete_btn.grid(row=5, column=1, padx=5, pady=5)
 
 def add_condition_row(frame):
     row = len(frame.winfo_children()) // 4
-    tk.Label(frame, text="AND").grid(row=row, column=0, padx=5, pady=5)
-    tk.Label(frame, text="").grid(row=row, column=1, padx=5, pady=5)  # Placeholder for spacing
-    
-    condition_table_listbox = tk.Listbox(frame, height=1)
-    condition_table_listbox.grid(row=row, column=2, padx=5, pady=5)
-    for field in fields:
-        condition_table_listbox.insert(tk.END, field)
-    
-    condition_operator_listbox = tk.Listbox(frame, height=1)
-    condition_operator_listbox.grid(row=row, column=3, padx=5, pady=5)
-    for operator in operators.keys():
-        condition_operator_listbox.insert(tk.END, operator)
-    
-    condition_entry = tk.Entry(frame)
-    condition_entry.grid(row=row, column=4, padx=5, pady=5)
-
-def generate_delete_command(delete_table_listbox, delete_where_frame):
-    selected_table = delete_table_listbox.get(tk.ACTIVE)
-    if not selected_table:
-        messagebox.showwarning("Warning", "Please select a table.")
+    if row > 8:
         return
+    tk.Label(frame, text="").grid(row=row, column=1, padx=5, pady=5)
     
+    condition_table_entry = tk.Entry(frame)
+    delete_from_wheres.append(condition_table_entry)
+    table_name = delete_from_table_name.get()
+    p_key = cl.get_table_primary_key(table_name)
+    if p_key:
+        condition_table_entry.insert(0, p_key)
+    condition_table_entry.grid(row=row, column=2, padx=5, pady=5)
+    
+    condition_operator_combobox = ttk.Combobox(frame)
+    condition_operator_combobox.grid(row=row, column=3, padx=5, pady=5)
+    condition_operator_combobox['values'] = list(operators.keys())
+    
+    condition_entry = create_numeric_entry(frame)
+    condition_entry.grid(row=row, column=4, padx=5, pady=5)
+    if row > 0:
+        tk.Label(frame, text="AND").grid(row=row - 1, column=5, padx=5, pady=5)
+
+def remove_condition_row(delete_where_frame):
+    row = delete_where_frame.winfo_children()[-4].grid_info()['row']
+    if row < 1:
+        return
+    delete_where_frame.winfo_children()[-1].destroy()
+    delete_where_frame.winfo_children()[-1].destroy()
+    delete_where_frame.winfo_children()[-1].destroy()
+    delete_where_frame.winfo_children()[-1].destroy()
+    row = len(delete_where_frame.winfo_children()) // 4
+    if row > 0:
+        delete_where_frame.winfo_children()[-1].destroy()
+
+def build_delete_command(delete_where_frame):
     conditions = []
-    for row in range(len(delete_where_frame.winfo_children()) // 4):
-        field = delete_where_frame.grid_slaves(row=row, column=2)[0].get(tk.ACTIVE)
-        operator = delete_where_frame.grid_slaves(row=row, column=3)[0].get(tk.ACTIVE)
+    row_count = len(delete_where_frame.grid_slaves(column=2))
+    for row in range(row_count):
+        field = delete_where_frame.grid_slaves(row=row, column=2)[0].get()
+        operator = delete_where_frame.grid_slaves(row=row, column=3)[0].get()
         value = delete_where_frame.grid_slaves(row=row, column=4)[0].get()
         if field and operator and value:
-            conditions.append(f"{field} {operator} '{value}'")
+            conditions.append(f"{field} {operator} {value}")
     
     where_clause = " AND ".join(conditions)
-    delete_command = f"DELETE FROM {selected_table} WHERE {where_clause};"
+    return f"DELETE FROM {delete_from_table_name.get()} WHERE {where_clause};"
+
+def generate_delete_command(delete_where_frame):
+    if not delete_from_table_name.get():
+        messagebox.showwarning("Warning", "Please select a table.")
+        return
+    delete_command = build_delete_command(delete_where_frame)
     print(delete_command)
+    gc.concat_output(output_info, f'Generated delete query:\n{delete_command}')
+
+def run_delete_command(delete_where_frame):
+    if not delete_from_table_name.get():
+        messagebox.showwarning("Warning", "Please select a table.")
+        return
+    delete_command = build_delete_command(delete_where_frame)
+    print(delete_command)
+    gc.concat_output(output_info, f'Running delete query:\n{delete_command}')
+    send_query(delete_command)
+
 
 def create_insert_into_ui():
     clear_dynamic_frame()
-    
+
+    def insert_into_table_name_update(insert_fields_frame):
+        table_name = insert_into_table_name.get()
+        if not table_name:
+            return
+        table_attributes = cl.get_table_attributes_names(table_name)
+        if table_attributes[0]:
+            return
+        fields = table_attributes[1]
+        for child in insert_fields_frame.winfo_children():
+            if isinstance(child, ttk.Combobox):
+                ic('bele')
+                child['values'] = fields
+
     tk.Label(dynamic_frame, text="INSERT INTO").grid(row=0, column=0, padx=5, pady=5)
-    
-    insert_table_listbox = tk.Listbox(dynamic_frame)
-    insert_table_listbox.grid(row=0, column=1, padx=5, pady=5)
-    for table in tables:
-        insert_table_listbox.insert(tk.END, table)
-    
-    tk.Label(dynamic_frame, text="(").grid(row=0, column=2, padx=5, pady=5)
     
     insert_fields_frame = tk.Frame(dynamic_frame)
     insert_fields_frame.grid(row=0, column=3, padx=5, pady=5)
     
+    insert_table_combobox = ttk.Combobox(dynamic_frame, textvariable=insert_into_table_name)
+    insert_table_combobox['values'] = cl.get_database_tables()[1]
+    insert_table_combobox.bind("<<ComboboxSelected>>", lambda event: insert_into_table_name_update(insert_fields_frame))
+    insert_table_combobox.grid(row=0, column=1, padx=5, pady=5)
+    
+    tk.Label(dynamic_frame, text="(").grid(row=0, column=2, padx=5, pady=5)
+    
+    
+    tk.Label(dynamic_frame, text=") VALUES (").grid(row=0, column=4, padx=5, pady=5)
+    
     insert_values_frame = tk.Frame(dynamic_frame)
     insert_values_frame.grid(row=0, column=5, padx=5, pady=5)
     
-    tk.Label(dynamic_frame, text=") VALUES (").grid(row=0, column=4, padx=5, pady=5)
     tk.Label(dynamic_frame, text=")").grid(row=0, column=6, padx=5, pady=5)
     
-    add_insert_field_row(insert_fields_frame, insert_values_frame)
+    add_insert_field_row(insert_fields_frame, insert_values_frame, insert_into_table_name_update)
     
-    add_insert_field_btn = tk.Button(dynamic_frame, text="+ attribute", command=lambda: add_insert_field_row(insert_fields_frame, insert_values_frame))
+    add_insert_field_btn = tk.Button(dynamic_frame, text="+ attribute", command=lambda: add_insert_field_row(insert_fields_frame, insert_values_frame, insert_into_table_name_update))
     add_insert_field_btn.grid(row=1, column=3, padx=5, pady=5)
     
     remove_insert_field_btn = tk.Button(dynamic_frame, text="- attribute", command=lambda: remove_insert_field_row(insert_fields_frame, insert_values_frame))
-    remove_insert_field_btn.grid(row=1, column=4, padx=5, pady=5)
+    remove_insert_field_btn.grid(row=2, column=3, padx=5, pady=5)
     
-    generate_insert_btn = tk.Button(dynamic_frame, text="Generate INSERT Command", command=lambda: generate_insert_command(insert_table_listbox, insert_fields_frame, insert_values_frame))
-    generate_insert_btn.grid(row=2, column=3, padx=5, pady=5)
+    generate_insert_btn = tk.Button(dynamic_frame, text="Generate INSERT Command", command=lambda: generate_insert_command(insert_into_table_name, insert_fields_frame, insert_values_frame))
+    generate_insert_btn.grid(row=3, column=3, padx=5, pady=5)
+    run_delete_btn = tk.Button(dynamic_frame, text="Run INSERT Command", command=lambda: run_insert_command(insert_into_table_name, insert_fields_frame, insert_values_frame))
+    run_delete_btn.grid(row=4, column=3, padx=5, pady=5)
 
-def add_insert_field_row(insert_fields_frame, insert_values_frame):
+def add_insert_field_row(insert_fields_frame, insert_values_frame, insert_into_table_name_update):
     row = len(insert_fields_frame.winfo_children())
-    field_listbox = tk.Listbox(insert_fields_frame, height=1)
-    field_listbox.grid(row=row, column=0, padx=5, pady=5)
-    for field in fields:
-        field_listbox.insert(tk.END, field)
+    field_combobox = ttk.Combobox(insert_fields_frame)
+    field_combobox.grid(row=row, column=0, padx=5, pady=5)
     
     value_entry = tk.Entry(insert_values_frame)
     value_entry.grid(row=row, column=0, padx=5, pady=5)
+    insert_into_table_name_update(insert_fields_frame)
 
 def remove_insert_field_row(insert_fields_frame, insert_values_frame):
-    if insert_fields_frame.winfo_children():
+    if insert_fields_frame.winfo_children() and insert_fields_frame.winfo_children()[-1].grid_info()['row'] >= 1:
         insert_fields_frame.winfo_children()[-1].destroy()
         insert_values_frame.winfo_children()[-1].destroy()
 
-def generate_insert_command(insert_table_listbox, insert_fields_frame, insert_values_frame):
-    selected_table = insert_table_listbox.get(tk.ACTIVE)
+def build_insert_command(insert_into_table_name, insert_fields_frame, insert_values_frame):
+    selected_table = insert_into_table_name.get()
     if not selected_table:
         messagebox.showwarning("Warning", "Please select a table.")
         return
@@ -705,18 +789,40 @@ def generate_insert_command(insert_table_listbox, insert_fields_frame, insert_va
     fields_selected = []
     values = []
     for row in range(len(insert_fields_frame.winfo_children())):
-        field = insert_fields_frame.grid_slaves(row=row, column=0)[0].get(tk.ACTIVE)
+        field = insert_fields_frame.grid_slaves(row=row, column=0)[0].get()
         value = insert_values_frame.grid_slaves(row=row, column=0)[0].get()
         if field and value:
             fields_selected.append(field)
-            values.append(f"'{value}'")
+            values.append(f"{value}")
     
-    insert_command = f"INSERT INTO {selected_table} ({', '.join(fields_selected)}) VALUES ({', '.join(values)});"
+    return f"INSERT INTO {selected_table} ({', '.join(fields_selected)}) VALUES ({', '.join(values)});"
+
+def generate_insert_command(insert_table_combobox, insert_fields_frame, insert_values_frame):
+    insert_command = build_insert_command(insert_table_combobox, insert_fields_frame, insert_values_frame)
     print(insert_command)
+    gc.concat_output(output_info, f'Generated insert query:\n{insert_command}')
+
+def run_insert_command(insert_table_combobox, insert_fields_frame, insert_values_frame):
+    insert_command = build_insert_command(insert_table_combobox, insert_fields_frame, insert_values_frame)
+    print(insert_command)
+    gc.concat_output(output_info, f'Running delete query:\n{insert_command}')
+    send_query(insert_command)
 
 def create_select_from_ui():
     clear_dynamic_frame()
-    
+
+    def create_select_table_name_update(event):
+        table_name = select_table_combobox.get()
+        if not table_name:
+            return
+        table_attributes = cl.get_table_attributes_names(table_name)
+        if table_attributes[0]:
+            return
+        fields = table_attributes[1]
+        for child in select_fields_frame.winfo_children():
+            if isinstance(child, ttk.Combobox):
+                child['values'] = fields
+
     tk.Label(dynamic_frame, text="SELECT").grid(row=0, column=0, padx=5, pady=5)
     
     select_fields_frame = tk.Frame(dynamic_frame)
@@ -726,10 +832,10 @@ def create_select_from_ui():
     
     tk.Label(dynamic_frame, text="FROM").grid(row=1, column=0, padx=5, pady=5)
     
-    select_table_listbox = tk.Listbox(dynamic_frame)
-    select_table_listbox.grid(row=1, column=1, padx=5, pady=5)
-    for table in tables:
-        select_table_listbox.insert(tk.END, table)
+    select_table_combobox = ttk.Combobox(dynamic_frame)
+    select_table_combobox['values'] = cl.get_database_tables()[1]
+    select_table_combobox.bind("<<ComboboxSelected>>", create_select_table_name_update)
+    select_table_combobox.grid(row=1, column=1, padx=5, pady=5)
     
     tk.Label(dynamic_frame, text="WHERE").grid(row=2, column=0, padx=5, pady=5)
     
@@ -751,60 +857,65 @@ def create_select_from_ui():
     add_join_btn = tk.Button(dynamic_frame, text="+ join", command=lambda: add_join_row(select_join_frame))
     add_join_btn.grid(row=5, column=1, padx=5, pady=5)
     
-    generate_select_btn = tk.Button(dynamic_frame, text="Generate SELECT Command", command=lambda: generate_select_command(select_fields_frame, select_table_listbox, select_where_frame, select_join_frame))
+    generate_select_btn = tk.Button(dynamic_frame, text="Generate SELECT Command", command=lambda: generate_select_command(select_fields_frame, select_table_combobox, select_where_frame, select_join_frame))
     generate_select_btn.grid(row=6, column=1, padx=5, pady=5)
 
 def add_select_field_row(select_fields_frame):
     row = len(select_fields_frame.winfo_children())
-    field_listbox = tk.Listbox(select_fields_frame, height=1)
-    field_listbox.grid(row=row, column=0, padx=5, pady=5)
-    for field in fields:
-        field_listbox.insert(tk.END, field)
+    field_combobox = ttk.Combobox(select_fields_frame)
+    field_combobox.grid(row=row, column=0, padx=5, pady=5)
 
 def add_join_row(select_join_frame):
-    row = len(select_join_frame.winfo_children()) // 5
-    table_listbox = tk.Listbox(select_join_frame, height=1)
-    table_listbox.grid(row=row, column=0, padx=5, pady=5)
-    for table in tables:
-        table_listbox.insert(tk.END, table)
-    
+    row = len(select_join_frame.winfo_children()) // 4
+
+    table_combobox = ttk.Combobox(select_join_frame)
+    table_combobox['values'] = cl.get_database_tables()[1]
+    table_combobox.grid(row=row, column=0, padx=5, pady=5)
+    table_combobox.bind("<<ComboboxSelected>>", lambda event: update_join_fields(select_join_frame, table_combobox, row))
+
     entry_as = tk.Entry(select_join_frame)
     entry_as.grid(row=row, column=1, padx=5, pady=5)
-    
-    tk.Label(select_join_frame, text="ON").grid(row=row, column=2, padx=5, pady=5)
-    
-    field_listbox1 = tk.Listbox(select_join_frame, height=1)
-    field_listbox1.grid(row=row, column=3, padx=5, pady=5)
-    for field in fields:
-        field_listbox1.insert(tk.END, field)
-    
-    field_listbox2 = tk.Listbox(select_join_frame, height=1)
-    field_listbox2.grid(row=row, column=4, padx=5, pady=5)
-    for field in fields:
-        field_listbox2.insert(tk.END, field)
 
-def generate_select_command(select_fields_frame, select_table_listbox, select_where_frame, select_join_frame):
-    fields = [select_fields_frame.grid_slaves(row=row, column=0)[0].get(tk.ACTIVE) for row in range(len(select_fields_frame.winfo_children())) if select_fields_frame.grid_slaves(row=row, column=0)[0].get(tk.ACTIVE)]
+    tk.Label(select_join_frame, text="ON").grid(row=row, column=2, padx=5, pady=5)
+
+    field_combobox1 = ttk.Combobox(select_join_frame)
+
+    field_combobox1.grid(row=row, column=3, padx=5, pady=5)
+
+    field_combobox2 = ttk.Combobox(select_join_frame)
+    field_combobox2.grid(row=row, column=4, padx=5, pady=5)
+
+def update_join_fields(select_join_frame, table_combobox, row):
+    table_name = table_combobox.get()
+    table_attributes = cl.get_table_attributes_names(table_name)
+    if table_attributes[0]:
+        return
+    fields = table_attributes[1]
+    select_join_frame.grid_slaves(row=row, column=3)[0]['values'] = fields
+    select_join_frame.grid_slaves(row=row, column=4)[0]['values'] = fields
+
+def generate_select_command(select_fields_frame, select_table_combobox, select_where_frame, select_join_frame):
+    fields = [select_fields_frame.grid_slaves(row=row, column=0)[0].get() for row in range(len(select_fields_frame.winfo_ren())) if select_fields_frame.grid_slaves(row=row, column=0)[0].get()]
     
-    selected_table = select_table_listbox.get(tk.ACTIVE)
+    selected_table = select_table_combobox.get()
     if not selected_table:
         messagebox.showwarning("Warning", "Please select a table.")
         return
     
     conditions = []
     for row in range(len(select_where_frame.winfo_children()) // 4):
-        field = select_where_frame.grid_slaves(row=row, column=2)[0].get(tk.ACTIVE)
-        operator = select_where_frame.grid_slaves(row=row, column=3)[0].get(tk.ACTIVE)
+        field = select_where_frame.grid_slaves(row=row, column=2)[0].get()
+        operator = select_where_frame.grid_slaves(row=row, column=3)[0].get()
         value = select_where_frame.grid_slaves(row=row, column=4)[0].get()
         if field and operator and value:
-            conditions.append(f"{field} {operator} '{value}'")
+            conditions.append(f"{field} {operator} {value}")
     
     joins = []
     for row in range(len(select_join_frame.winfo_children()) // 5):
-        table = select_join_frame.grid_slaves(row=row, column=0)[0].get(tk.ACTIVE)
+        table = select_join_frame.grid_slaves(row=row, column=0)[0].get()
         alias = select_join_frame.grid_slaves(row=row, column=1)[0].get()
-        field1 = select_join_frame.grid_slaves(row=row, column=3)[0].get(tk.ACTIVE)
-        field2 = select_join_frame.grid_slaves(row=row, column=4)[0].get(tk.ACTIVE)
+        field1 = select_join_frame.grid_slaves(row=row, column=3)[0].get()
+        field2 = select_join_frame.grid_slaves(row=row, column=4)[0].get()
         if table and field1 and field2:
             joins.append(f"INNER JOIN {table} AS {alias} ON {field1} = {field2}")
     
@@ -813,6 +924,9 @@ def generate_select_command(select_fields_frame, select_table_listbox, select_wh
     
     select_command = f"SELECT {', '.join(fields)} FROM {selected_table} {join_clause} WHERE {where_clause};"
     print(select_command)
+    gc.concat_output(output_info, f'Generated select query:\n{select_command}')
+
+
 
 tables = ["customers", "products", "orders"]
 fields = ["Name", "Age", "EmailAddress", "ProductID", "CategoryID", "OrderID", "Price"]
@@ -833,6 +947,7 @@ visual_editor_window = canvas.create_window(745.0, 400.0, window=visual_editor_f
 
 setup_ui(visual_editor_frame)
 
-show_input()
+# show_input()
+show_visual_query_editor()
 window.resizable(False, False)
 window.mainloop()
