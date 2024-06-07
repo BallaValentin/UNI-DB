@@ -188,7 +188,7 @@ def parse_select_from(request, outputs):
     
     # Updated pattern to handle table aliases
     # pattern = r'^\s*SELECT\s+(?P<attributes>.*)\s+FROM\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*$'
-    pattern = r'^(?P<SELECT>SELECT)\s+(?P<attributes>.*?)\s+(?P<FROM>FROM)\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?P<JOIN>(?:(?:\s+INNER\s+JOIN\s+[a-zA-Z]\w*(?:\s+AS\s+[a-zA-Z]\w*)?(?:\s+ON\s+[^;]+)?)+))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*$'
+    pattern = r'^(?P<SELECT>SELECT)\s+(?P<attributes>.*?)\s+(?P<FROM>FROM)\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?P<JOIN>(?:(?:\s+INNER\s+JOIN\s+[a-zA-Z]\w*(?:\s+AS\s+[a-zA-Z]\w*)?(?:\s+ON\s+[^;]+)?)+))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*;?$'
     match = re.match(pattern, request, re.IGNORECASE | re.VERBOSE)
     
     if not match:
@@ -243,10 +243,8 @@ def parse_select_from(request, outputs):
                 processed_conditions.append((attr_name, operators[negation], operator, value))
             else:
                 processed_conditions.append((attr_name, operator, value))
-
     number_of_joins = { 'number of joins' : 0 }
     table_joins = None
-    
     if join_clause:
         table_joins = {}
         joins_string = ''.join(join_clause)
