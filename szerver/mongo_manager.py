@@ -134,3 +134,16 @@ def primary_value_exists(database_name, table_name, value):
     db = client[database_name]
     collection = db[table_name]
     return list(collection.find({'_id' : value}))
+
+def drop_database(database_name):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    client.drop_database(database_name)
+
+def drop_table(database_name, table_name):
+    client = pymongo.MongoClient("mongodb://localhost:27017/")
+    db = client[database_name]
+    db.drop_collection(table_name)
+    collection_names = db.list_collection_names()
+    collection_names = [collection_name for collection_name in collection_names if collection_name.startswith(table_name)]
+    for collection_name in collection_names:
+        db.drop_collection(collection_name)

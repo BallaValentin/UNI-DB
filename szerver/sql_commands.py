@@ -32,25 +32,29 @@ def create_index(database_name, index_name, ref_table_name, ref_attributes):
     return xml_manager.add_index(DATABASES_ROOT, index_name, database_name, ref_table_name, ref_attributes)
 
 def drop_database(database_name):
+    mongo_manager.drop_database(database_name)
     return xml_manager.remove_database(DATABASES_ROOT, database_name)
 
 def drop_table(database_name, table_name):
-    return xml_manager.remove_table(DATABASES_ROOT, table_name, database_name)
+    status_code, message = xml_manager.remove_table(DATABASES_ROOT, table_name, database_name)
+    if status_code == 0:
+        mongo_manager.drop_table(database_name, table_name)
+    return (status_code, message)
 
 def get_treeview():
     return xml_manager.get_treeview(DATABASES_ROOT)
 
 def get_table_attributes(table_name, database_name):
     table_attributes = xml_manager.get_table_attributes(DATABASES_ROOT, table_name, database_name)
-    ic('Detailing: ',table_attributes)
+    # ic('Detailing: ',table_attributes)
     if table_attributes[0]:
         return table_attributes
     table_attributes_detailed = []
     for attr_name in table_attributes[1]:
-        ic('curr: ', attr_name)
+        # ic('curr: ', attr_name)
         attr_info = xml_manager.get_attr_info(DATABASES_ROOT, attr_name, table_name, database_name)
         table_attributes_detailed.append((attr_name, attr_info))
-        ic('current:', table_attributes_detailed)
+        # ic('current:', table_attributes_detailed)
     return table_attributes_detailed
 
 def insert_into(database_name, table_name, attr_names, value_list):
@@ -189,12 +193,9 @@ def delete_from(database_name, table_name, conditions):
            return (-1, f'Requested values could not be removed from {table_name}, because it`s still referenced by other tables') 
 
 def use_database(database_name, database_in_use):
-    print(f'USE DATABASE {database_name}')
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
     database_display_name = xml_manager.get_database_display_name(DATABASES_ROOT, database_name)[2]
-    print(f'DATABASE DISPLAY NAME {database_display_name}')
-    print(database_in_use, database_name)
     if database_in_use is None:
         return (0, f'Database {database_in_use} is currently in use was switched to {database_name}', 'use database', database_display_name)
     if database_in_use.upper() == database_name.upper():
