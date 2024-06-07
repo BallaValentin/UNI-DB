@@ -44,22 +44,21 @@ salaries = [1000, 1200, 1500, 1700, 2000, 2200, 2500, 2800, 3500, 5000, 10000]
 
 
 with open('Employee.sql', 'w') as file:
-  file.write('''
-            CREATE DATABASE Employment;
-            USE Employment;
-            CREATE TABLE Employees(
-                EmployeeID INT PRIMARY KEY,
-                Name VARCHAR(100),
-                Salary FLOAT,
-                JobTitle VARCHAR(100),
-             );
-             CREATE INDEX EmployeeINDEX ON Employees(Name, Salary);
+  file.write('''CREATE DATABASE Employment2;
+USE Employment;
+CREATE TABLE Employees(
+EmployeeID INT PRIMARY KEY,
+Name VARCHAR(100),
+Salary FLOAT,
+JobTitle VARCHAR(100),
+);
+CREATE INDEX EmployeeINDEX ON Employees(Name, Salary);
              ''')
-  for i in range(100000):
+  for i in range(10000):
     r1 = random.randint(0, len(last_names) - 1)
     r2 = random.randint(0, len(first_names) - 1)
     r3 = random.randint(0, len(job_titles) - 1)
     r4 = random.randint(0, len(salaries) - 1)
-    file.write(f"\tINSERT INTO Employees(EmployeeID, Name, Salary, JobTitle) VALUES ({i+1}, '{first_names[r2] + ' ' + last_names[r1]}', '{job_titles[r3]}', {salaries[r4]});\n")
+    file.write(f"\tINSERT INTO Employees(EmployeeID, Name, JobTitle, Salary) VALUES ({i+1}, '{first_names[r2] + ' ' + last_names[r1]}', '{job_titles[r3]}', {salaries[r4]});\n")
 
 file.close()
