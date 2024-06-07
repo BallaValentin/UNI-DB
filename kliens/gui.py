@@ -617,7 +617,7 @@ def create_delete_from_ui():
 
     def delete_from_table_name_update(event):
         table_name = delete_from_table_name.get()
-        p_key = cl.get_table_primary_key(table_name)
+        p_key = cl.get_table_primary_key(table_name)[1]
         # for where in delete_from_wheres:
         #     where.delete(0, tk.END)
         #     where.insert(0, p_key)
@@ -730,7 +730,6 @@ def create_insert_into_ui():
         fields = table_attributes[1]
         for child in insert_fields_frame.winfo_children():
             if isinstance(child, ttk.Combobox):
-                ic('bele')
                 child['values'] = fields
 
     tk.Label(dynamic_frame, text="INSERT INTO").grid(row=0, column=0, padx=5, pady=5)
