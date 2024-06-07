@@ -188,7 +188,7 @@ def parse_select_from(request, outputs):
     
     # Updated pattern to handle table aliases
     # pattern = r'^\s*SELECT\s+(?P<attributes>.*)\s+FROM\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*$'
-    pattern = r'^(?P<SELECT>SELECT)\s+(?P<attributes>.*?)\s+(?P<FROM>FROM)\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?P<JOIN>(?:(?:\s+INNER\s+JOIN\s+[a-zA-Z]\w*(?:\s+AS\s+[a-zA-Z]\w*)?(?:\s+ON\s+[^;]+)?)+))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*;?$'
+    pattern = r'^(?P<SELECT>SELECT)\s+(?P<attributes>.*?)\s+(?P<FROM>FROM)\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?P<JOIN>(?:(?:\s+INNER\s+JOIN\s+[a-zA-Z]\w*(?:\s+AS\s+[a-zA-Z]\w*)?(?:\s+ON\s+[^;]+)?)+))?(?:\s+WHERE\s+(?P<conditions>.*?))?(?:\s+GROUP\s+BY\s+(?P<group_by>[a-zA-Z0-9_,\s]+))?(?:\s+HAVING\s+(?P<having>.*?))?\s*;?$'
     match = re.match(pattern, request, re.IGNORECASE | re.VERBOSE)
     
     if not match:
@@ -206,22 +206,33 @@ def parse_select_from(request, outputs):
 
     join_clause = match.group('JOIN')
     where_clause = match.group('conditions')
+    group_by = match.group('group_by')
+    having_clause = match.group('having')
 
     if select_clause == '*':
         attributes = ['*']
     else:
         attributes = []
-        attr_pattern = r'^\s*([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)(?:\s+AS\s+([a-zA-Z]\w*))?\s*$'
+        attr_pattern = r'^\s*((?P<aggregation>(?:(?:AVG)|(?:SUM)|(?:COUNT)|(?:MIN)|(?:MAX)))\((?P<name1>[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\)|(?P<name2>[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?))(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?\s*$'
         for attr in select_clause.split(','):
             attr_match = re.match(attr_pattern, attr.strip(), re.IGNORECASE)
             if attr_match:
-                attr_name = attr_match.group(1)
-                attr_alias = attr_match.group(2) if attr_match.group(2) else attr_name
-                attributes.append((attr_name, attr_alias))
+                if attr_match.group('aggregation'):
+                        attr_aggregate = attr_match.group('aggregation')
+                        attr_name = attr_match.group('name1')
+                        attr_alias = attr_match.group('alias') if attr_match.group('alias') else attr_name
+                        attributes.append((attr_name, attr_alias, attr_aggregate))
+                else:
+                    attr_name = attr_match.group('name2')
+                    attr_alias = attr_match.group('alias') if attr_match.group('alias') else attr_name
+                    attributes.append((attr_name, attr_alias, None))
             else:
-                output = [-8, f'Error at select: invalid attribute pattern "{attr.strip()}"']
-                outputs.append(output)
-                return
+                if re.match(r'\s*COUNT\s*\(\s*\*\s*\)\s*$', attr.strip(), flags=re.IGNORECASE):
+                    attributes.append(('*', 'COUNT'))
+                else:
+                    output = [-8, f'Error at select: invalid attribute pattern "{attr.strip()}"']
+                    outputs.append(output)
+                    return
 
     processed_conditions = []
     
@@ -229,7 +240,7 @@ def parse_select_from(request, outputs):
         conditions = re.split(r'\s+AND\s+', where_clause, flags=re.IGNORECASE)
         for condition in conditions:
             pattern = r'^\s*(not\s+)?([a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(<>|>=|<=|!=|=|<|>)\s*(.+)\s*$'
-            match = re.match(pattern, condition.strip(), flags=re.IGNORECASE)
+            match = re.match(pattern, condition.strip(), re.IGNORECASE)
             if not match:
                 output = [-8, f'Error at select: invalid condition pattern "{condition}"']
                 outputs.append(output)
@@ -290,8 +301,32 @@ def parse_select_from(request, outputs):
                 else:
                     processed_join_conditions.append((attr_name, operator, value))
             table_joins[i]['conditions'] = processed_join_conditions
+    having_conditions = []
+    if having_clause:
+        conditions = re.split(r'\s+AND\s+', having_clause, flags=re.IGNORECASE)
+        for condition in conditions:
+            pattern = r'^\s*(not\s+)?((?:(?:AVG)|(?:SUM)|(?:COUNT)|(?:MIN)|(?:MAX))\([a-zA-Z]\w*\)|[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)?)\s*(<>|>=|<=|!=|=|<|>)\s*(.+)\s*$'
+            match = re.match(pattern, condition.strip(), re.IGNORECASE)
+            if not match:
+                output = [-8, f'Error at select: invalid condition pattern "{condition}"']
+                outputs.append(output)
+                return
+            negation = match.group(1).lower() if match.group(1) else None
+            attr_name = match.group(2)
+            operator = operators[match.group(3)]
+            value = match.group(4).strip().strip("'")
+            pattern2 = r'^(?P<aggregation>(?:(?:AVG)|(?:SUM)|(?:COUNT)|(?:MIN)|(?:MAX)))\((?P<attribute>[a-zA-Z]\w*)\)$'
+            match = re.match(pattern2, attr_name)
+            aggregation = match.group('aggregation')
+            attribute = match.group('attribute')
+            if negation:
+                negation = re.sub(r'\s+$', '', negation)
+                having_conditions.append((attribute, aggregation, operators[negation], operator, value))
+            else:
+                having_conditions.append((attribute, aggregation, operator, value))
+    group_by_attributes = [attr.strip() for attr in group_by.split(',')] if group_by else None
 
-    output = ['select from', (table_name, table_alias), attributes, processed_conditions, aliases, number_of_joins, table_joins ]
+    output = ['select from', (table_name, table_alias), attributes, processed_conditions, aliases, number_of_joins, table_joins, group_by_attributes, having_conditions ]
     outputs.append(output)
 
 def handle_invalid_request(outputs):
