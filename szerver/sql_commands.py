@@ -304,7 +304,7 @@ def check_conditions(record, conditions):
             return False
         elif operator == '$lte' and not record[attr_name] <= value:
             return False
-        elif operator == '$attr_name' and not record[attr_name] >= value:
+        elif operator == '$gte' and not record[attr_name] >= value:
             return False
         elif operator == '$not' and record[attr_name] == value:
             return False
@@ -334,12 +334,14 @@ def process_and_save_data(data, conditions):
     with open(temp_file_name, 'r') as file:
         for line in file:
             record = eval(line.strip())
+            # print(f'RECORD: {record}\n CONDITIONS: {conditions}')
             if check_conditions(record, conditions):
                 processed_data.append(record)
     os.remove(temp_file_name)
     return processed_data
 
 def select_from(database_name, table_name, table_alias, attributes, conditions, table_aliases):
+    # print(f'TABLE NAME {table_name}\nTABLE ALIAS: {table_alias}\nTABLE ATTRIBUTES: {attributes}\nTABLE CONDITIONS: {conditions}')
     if not xml_manager.database_exists(DATABASES_ROOT, database_name)[0]:
         return (-1, f'Database {database_name} doesn`t exist')
     if not xml_manager.table_exists(DATABASES_ROOT, table_name, database_name)[0]:
