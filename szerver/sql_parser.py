@@ -187,8 +187,8 @@ def parse_select_from(request, outputs):
     }
     
     # Updated pattern to handle table aliases
-    # pattern = r'^\s*SELECT\s+(?P<attributes>.*)\s+FROM\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?:\s+WHERE\s+(?P<conditions>.*))?\s*$'
-    pattern = r'^(?P<SELECT>SELECT)\s+(?P<attributes>.*?)\s+(?P<FROM>FROM)\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?P<JOIN>(?:(?:\s+INNER\s+JOIN\s+[a-zA-Z]\w*(?:\s+AS\s+[a-zA-Z]\w*)?(?:\s+ON\s+[^;]+)?)+))?(?:\s+WHERE\s+(?P<conditions>.*?))?(?:\s+GROUP\s+BY\s+(?P<group_by>[a-zA-Z0-9_,\s]+))?(?:\s+HAVING\s+(?P<having>.*?))?\s*;?$'
+    pattern = r'^(?P<SELECT>SELECT)\s+(?P<attributes>.*?)\s+(?P<FROM>FROM)\s+(?P<table>[a-zA-Z]\w*)(?:\s+AS\s+(?P<alias>[a-zA-Z]\w*))?(?P<join_and_conditions>(?:\s+INNER\s+JOIN\s+[a-zA-Z]\w*(?:\s+AS\s+[a-zA-Z]\w*)?\s+ON\s+[^;]+)*)(?:(?:\s+WHERE\s+(?P<conditions>.*?))|(?:(?:\s+GROUP\s+BY\s+(?P<group_by>[a-zA-Z0-9_,\s]+))(?:\s+HAVING\s+(?P<having>.*?))?))?\s*;?$'
+
     match = re.match(pattern, request, re.IGNORECASE | re.VERBOSE)
     
     if not match:
@@ -204,8 +204,14 @@ def parse_select_from(request, outputs):
     else:
         aliases[table_name] = table_name
 
-    join_clause = match.group('JOIN')
-    where_clause = match.group('conditions')
+    join_clause = ''
+    where_clause = ''
+    if match.group('join_and_conditions'):
+        condition = re.split(r'WHERE', match.group('join_and_conditions'), flags=re.IGNORECASE)
+        join_clause = condition[0]
+        where_clause = condition[1]
+    else:
+        where_clause = match.group('conditions')
     group_by = match.group('group_by')
     having_clause = match.group('having')
 
@@ -273,14 +279,14 @@ def parse_select_from(request, outputs):
                 output = [-8, f'Error at select: invalid join pattern "{join}"']
                 outputs.append(output)
                 return
-            table_name = match.group('table')
-            table_alias = match.group('alias')
-            table_joins[i]['table'] = table_name
-            table_joins[i]['alias'] = table_alias
+            join_table_name = match.group('table')
+            join_table_alias = match.group('alias')
+            table_joins[i]['table'] = join_table_name
+            table_joins[i]['alias'] = join_table_alias
             if(match.group('alias')):
-                aliases[table_alias] = table_name
+                aliases[join_table_alias] = join_table_name
             else:
-                aliases[table_name] = table_name
+                aliases[join_table_name] = join_table_name
             conditions_clause = match.group('condition')
             # ic(table_name, table_alias, conditions_clause)
             conditions = re.split(r'\s+AND\s+', conditions_clause, flags=re.IGNORECASE)
